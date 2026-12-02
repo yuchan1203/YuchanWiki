@@ -408,3 +408,6 @@ a.autolink:hover { color: var(--link-auto); text-decoration-style: solid; }
   box-shadow: var(--shadow);
 }
 .notfound { color: var(--text-dim); }
+
+/* 읽기 전용 사이트 */
+.readonly #edit-btn, .readonly .add-page { display: none; }

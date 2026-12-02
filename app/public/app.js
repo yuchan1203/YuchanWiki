@@ -116,8 +116,12 @@ function plainText(mdText) {
 /* =========================================================
    데이터 불러오기
    ========================================================= */
+// 읽기 전용 사이트(GitHub Pages)에서는 서버 대신 wiki.json 을 읽고 편집 기능을 숨긴다
+const STATIC = !!window.WIKI_STATIC;
+if (STATIC) document.documentElement.classList.add('readonly');
+
 async function loadData() {
-  const res = await fetch('/api/wiki');
+  const res = await fetch(STATIC ? 'wiki.json' : '/api/wiki', { cache: 'no-cache' });
   const data = await res.json();
   S.toc = data.toc || [];
   S.links = Object.assign({ aliases: {}, exclude: [] }, data.links || {});
@@ -341,6 +345,8 @@ function renderMarkdown(text) {
     const ths = [...t.querySelectorAll('thead th')];
     if (ths.length && ths.every((th) => !th.textContent.trim())) t.querySelector('thead').remove();
   });
+  // 이미지 경로는 페이지 파일(wiki/pages) 기준이므로 앱 주소 기준으로 바꾼다
+  div.querySelectorAll('img[src^="../images/"]').forEach((img) => { img.setAttribute('src', img.getAttribute('src').slice(3)); });
   // 이미지 설명(alt)을 아래에 보여준다
   div.querySelectorAll('img[alt]').forEach((img) => {
     if (!img.alt.trim()) return;
@@ -402,6 +408,7 @@ async function route() {
   const prevRoute = lastRoute;
   lastRoute = parts[0] || '';
   if (parts[0] === 'p' && parts[1]) showPage(parts[1], parts[2], prevRoute === 'p');
+  else if (parts[0] === 'edit' && parts[1] && STATIC) { location.replace(pageHref(parts[1])); return; }
   else if (parts[0] === 'edit' && parts[1]) showEditor(parts[1]);
   else if (parts[0] === 'search') showSearch(q.get('q') || '', q.get('cat') || '', q.get('t') === '1');
   else if (parts[0] === 'todo') showTodo(q.get('cat') || '');
@@ -529,7 +536,7 @@ function showPage(slug, sid, samePageView) {
     body.className = 'page-body';
     body.appendChild(renderPageBody(p));
     wrap.appendChild(body);
-    if (p.meta.source) {
+    if (p.meta.source && !STATIC) {
       const src = document.createElement('div');
       src.className = 'page-source md';
       src.innerHTML = '원본: ' + md.renderInline(p.meta.source);
@@ -959,7 +966,7 @@ function bindGlobal() {
       target.focus();
       target.select();
     }
-    if (e.key === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    if (e.key === 'e' && !STATIC && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
       const { parts } = parseHash();
       if (parts[0] === 'p' && parts[1]) { e.preventDefault(); location.hash = '#/edit/' + encodeURIComponent(parts[1]); }
     }
@@ -969,7 +976,8 @@ function bindGlobal() {
   });
   window.addEventListener('hashchange', route);
 
-  // 파일이 밖에서 바뀌면 다시 불러온다
+  // 파일이 밖에서 바뀌면 다시 불러온다 (로컬 앱에서만)
+  if (STATIC) return;
   const ev = new EventSource('/api/events');
   ev.onmessage = async () => {
     if (S.editing) { toast('파일이 밖에서 바뀌었어요. 편집을 마친 뒤 새로고침하세요.'); return; }
