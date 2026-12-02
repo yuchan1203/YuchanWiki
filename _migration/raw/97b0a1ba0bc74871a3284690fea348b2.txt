@@ -1,0 +1,141 @@
+title: 코루틴과 비동기
+icon: 5️⃣
+truncated: no
+---
+<h1 color="red_bg">
+코루틴
+</h1>
+
+<callout color="gray_bg">
+### 1. 개요
+
+- 실행을 일시 중단하고 나중에 중단된 지점부터 다시 재개할 수 있는 비동기 프로그래밍 제어 구조이다.
+- 스레드가 강제로 점유를 빼앗는 것이 아니라 코루틴 스스로 제어권을 양보한다.
+- 새로운 OS 스레드를 생성하지 않고, 기존 스레드 위에서 작업 단위만 전환된다.
+- 메모리와 CPU 오버헤드가 매우 적다.
+- 콜백 지옥 없이 마치 일반적인 순차 코드처럼 비동기 로직을 직관적으로 작성할 수 있다.
+
+### 2. 주요 활용 사례
+
+<table>
+<colgroup>
+<col width="214.33333333333334" />
+<col width="373.3333282470703" />
+</colgroup>
+<tr>
+<td>
+Game Development
+</td>
+<td>
+몇 초 동안 대기<br />특정 조건 만족 시까지 프레임 단위 대기<br />연출 제어
+</td>
+</tr>
+<tr>
+<td>
+Network & I/O
+</td>
+<td>
+서버 통신<br />파일 읽기/쓰기 시 UI 스레드가 멈추지 않도록 비동기 처리
+</td>
+</tr>
+<tr>
+<td>
+App Development
+</td>
+<td>
+데이터베이스 조회나 네트워크 요청 후 UI 업데이트 처리
+</td>
+</tr>
+</table>
+</callout>
+
+<h1 color="red_bg">
+IEnumerator
+</h1>
+
+<callout color="gray_bg">
+### 1. 개요
+
+- C#의 인터페이스이다.
+- 유니티에서 코루틴의 실행 흐름을 제어하는데 사용되는 반환 타입이다.
+- yeild 키워드와 함께 사용하여 특정 조건이나 시간 동안 함수의 실행을 일시 중단하고 나중에 재개한다.
+
+### 2. 주요 yeild 명령어
+
+<table>
+<colgroup>
+<col width="337.3333282470703" />
+<col width="214.33333333333334" />
+</colgroup>
+<tr>
+<td>
+yeild return null;
+</td>
+<td>
+다음 프레임까지 대기
+</td>
+</tr>
+<tr>
+<td>
+yeild return new WaitForSeconds();
+</td>
+<td>
+지정된 시간 동안 대기
+</td>
+</tr>
+<tr>
+<td>
+yeild return new WaitUntil();
+</td>
+<td>
+조건이 참이 될 때까지 대기
+</td>
+</tr>
+<tr>
+<td>
+yeild break;
+</td>
+<td>
+코루틴 즉시 종료
+</td>
+</tr>
+</table>
+
+### 3. 예시 코드
+
+```cs
+IEnumerator PrintAfterDelay()
+{
+    Debug.Log("시작");
+    yield return new WaitForSeconds(2f); // 2초 대기
+    Debug.Log("2초 후 실행");
+}
+
+// 호출 방식
+StartCoroutine(PrintAfterDelay());
+```
+</callout>
+
+<h1 color="red_bg">
+Awaitable과 async/await
+</h1>
+
+<callout color="gray_bg">
+### 1. async/await
+
+- C#에서 제공하는 비동기 프로그래밍 표준 키워드이다.
+- Task 또는 Task\<T>를 반환하는 비동기 메서드를 선언하고 해당 작업이 완료될 때까지 기다릴 수 있다.
+- 콜백 지옥 없이 동기식 코드처럼 읽기 쉽게 비동기 로직을 작성할 수 있다.
+
+### 2. Awaitable
+
+- 유니티 2023에서 도입되었다.
+- 유니티 엔진에 최적화된 새로운 비동기 반환 타입이다.
+- 기존 .NET의 Task가 가지는 가비지 컬렉션 할당 문제를 해결하기 위해 설계되었다.
+- 구조체 기반으로 설계되어 GC 부하를 크게 줄인다.
+- 백그라운드 스레드에서 작업 후 메인 스레드로 안전하게 복귀 가능하다.
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/408438ea171f8040af58fc7c8840f9bc">3D 정리과제</mention>

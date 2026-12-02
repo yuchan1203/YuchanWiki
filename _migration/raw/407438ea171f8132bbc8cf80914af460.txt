@@ -1,0 +1,253 @@
+title: 연산자
+icon: 3️⃣
+truncated: no
+---
+<h1 color="red_bg">
+연산자의 종류
+</h1>
+
+<callout color="gray_bg">
+### 1. 산술 연산자
+
+- 사칙연산과 기타 계산을 하는 연산자이다.
+- \< <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code> > 등이 존재한다.
+
+### 2. 대입 연산자
+
+- 변수에 값을 저장하거나 연산 후 대입하는 연산자이다.
+- \< <code>=</code>, <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code> > 등이 존재한다.
+
+### 3. 관계 연산자
+
+- 두 값의 크기를 비교하여 참/거짓을 반환하는 연산자이다.
+- \< <code>==</code>, <code>!=</code>, <code>></code>, <code><</code>, <code>>=</code>, <code><=</code> > 등이 존재한다.
+
+### 4. 논리 연산자
+
+- 여러 조건을 조합하여 참/거짓을 판별하는 연산자이다.
+- \< <code>&&</code>, <code>||</code>, <code>!</code> > 등이 존재한다.
+
+### 5. 증감 연산자
+
+- 변수의 값을 1씩 증가시키거나 감소시키는 연산자이다.
+- \< <code>++</code>, <code>--</code> > 등이 존재한다.
+
+### 6. 비트 연산자
+
+- 2진수의 비트를 단위로 연산을 수행하는 연산자이다.
+- \< <code>&</code>, <code>|</code>, <code>^</code>, <code>~</code>, <code><<</code>, <code>>></code> > 등이 존재한다.
+
+### 7. 삼항 연산자
+
+- 조건식 결과에 따라 다른 값을 선택하는 연산자이다.
+- \{ 조건 ? 참일때 : 거짓일때 \} 형태로 작성한다.
+</callout>
+
+<h1 color="red_bg">
+연산자 우선순위 (C언어)
+</h1>
+
+<callout color="gray_bg">
+### 1. 개요
+
+- 수식 내에서 어떤 연산자가 먼저 계산될지를 결정한다.
+- 동일한 우선순위일 경우 결합 방향에 다라 순서가 정해진다.
+- 연산자 우선순위에 상관없이 괄호 안의 수식이 가장 먼저 계산된다.
+
+### 2. 상세 순서
+
+<table header-row="true">
+<colgroup>
+<col width="88.75" />
+<col width="176.75" />
+<col width="176.75" />
+<col width="176.75" />
+</colgroup>
+<tr>
+<td>
+<b>우선순위</b>
+</td>
+<td>
+<b>연산자 종류</b>
+</td>
+<td>
+<b>대표 연산자</b>
+</td>
+<td>
+<b>결합 방향</b>
+</td>
+</tr>
+<tr>
+<td>
+<b>1</b>
+</td>
+<td>
+괄호 / 배열 / 구조체
+</td>
+<td>
+<code>()</code>, <code>[]</code>, <code>.</code>, <code>-></code>
+</td>
+<td>
+좌 → 우
+</td>
+</tr>
+<tr>
+<td>
+<b>2</b>
+</td>
+<td>
+단항 연산자
+</td>
+<td>
+<code>++</code>, <code>--</code>, <code>!</code>, <code>~</code>, <code>*</code>(포인터), <code>&</code>(주소), <code>sizeof</code>
+</td>
+<td>
+우 → 좌
+</td>
+</tr>
+<tr>
+<td>
+<b>3</b>
+</td>
+<td>
+산술 (곱셈·나눗셈)
+</td>
+<td>
+<code>*</code>, <code>/</code>, <code>%</code>
+</td>
+<td>
+좌 → 우
+</td>
+</tr>
+<tr>
+<td>
+<b>4</b>
+</td>
+<td>
+산술 (덧셈·뺄셈)
+</td>
+<td>
+<code>+</code>, <code>-</code>
+</td>
+<td>
+좌 → 우
+</td>
+</tr>
+<tr>
+<td>
+<b>5</b>
+</td>
+<td>
+비트 시프트
+</td>
+<td>
+<code><<</code>, <code>>></code>
+</td>
+<td>
+좌 → 우
+</td>
+</tr>
+<tr>
+<td>
+<b>6</b>
+</td>
+<td>
+관계 연산자
+</td>
+<td>
+<code><</code>, <code><=</code>, <code>></code>, <code>>=</code>
+</td>
+<td>
+좌 → 우
+</td>
+</tr>
+<tr>
+<td>
+<b>7</b>
+</td>
+<td>
+등가 연산자
+</td>
+<td>
+<code>==</code>, <code>!=</code>
+</td>
+<td>
+좌 → 우
+</td>
+</tr>
+<tr>
+<td>
+<b>8</b>
+</td>
+<td>
+비트 논리
+</td>
+<td>
+<code>&</code>, <code>^</code>, <code>|</code>
+</td>
+<td></td>
+</tr>
+<tr>
+<td>
+<b>9</b>
+</td>
+<td>
+논리 연산자
+</td>
+<td>
+<code>&&</code>, <code>||</code>
+</td>
+<td></td>
+</tr>
+<tr>
+<td>
+<b>10</b>
+</td>
+<td>
+조건 (삼항) 연산자
+</td>
+<td>
+<code>? :</code>
+</td>
+<td>
+우 → 좌
+</td>
+</tr>
+<tr>
+<td>
+<b>11</b>
+</td>
+<td>
+대입 연산자
+</td>
+<td>
+<code>=</code>, <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code> 등
+</td>
+<td>
+우 → 좌
+</td>
+</tr>
+<tr>
+<td>
+<b>12</b>
+</td>
+<td>
+콤마 연산자
+</td>
+<td>
+<code>,</code>
+</td>
+<td>
+좌 → 우
+</td>
+</tr>
+</table>
+
+<callout icon="⚠️" color="yellow_bg">
+원본(정처기 2일차) 표의 8·9행은 셀이 깨져 있어 결합 방향이 기록되지 않았습니다. 대표 연산자 칸의 <code>|</code>, <code>||</code>는 깨진 셀에서 복원한 것입니다.
+</callout>
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/772438ea171f837ea07d01ad800fd86c">2일차</mention> · <mention url="https://app.notion.com/p/d42438ea171f825daffa010977deb6ca">2일차</mention> <span color="gray">(정처기 4과목)</span>

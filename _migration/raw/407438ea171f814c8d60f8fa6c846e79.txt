@@ -1,0 +1,51 @@
+title: 커버리지
+icon: 5️⃣
+truncated: no
+---
+<h1 color="red_bg">
+개요
+</h1>
+
+<callout color="gray_bg">
+- 소프트웨어 테스트가 소스 코드의 구조나 요구사항을 얼마나 철저하게 수행했는지 백분율로 나타내는 검증 지표이다.
+- 주로 화이트박스 테스트에서 프로그램의 내부 로직이 얼마나 실행되었는지 측정할 때 사용된다.
+</callout>
+
+<h1 color="red_bg">
+구문 커버리지
+</h1>
+
+<callout color="gray_bg">
+- 프로그램 내의 모든 구문이 적어도 한 번은 실행되도록 테스트하는 가장 기본적이고 낮은 수준의 커버리지이다.
+- 전체 분기문의 결과가 참과 거짓을 모두 거치게 한다.
+</callout>
+
+<h1 color="red_bg">
+분기/결정 커버리지
+</h1>
+
+<callout color="gray_bg">
+- 개별 조건식의 참/거짓뿐만 아니라 전체 결정문의 결과도 모두 한 번 이상 실행되도록 두 조건을 결합한 커버리지이다.
+</callout>
+
+<h1 color="red_bg">
+조건 커버리지
+</h1>
+
+<callout color="gray_bg">
+- 결정문 내부의 개별 조건식이 각각 참과 거짓의 결과를 적어도 한 번씩 갖도록 테스트하는 커버리지이다.
+- 전체 결정문의 결과와 상관없이 개별 조건들의 참/거짓 조합만 확인한다.
+</callout>
+
+<h1 color="red_bg">
+경로 커버리지
+</h1>
+
+<callout color="gray_bg">
+- 프로그램 내의 모든 가능한 실행 경로를 적어도 한 번씩 테스트하는 가장 강력한 커버리지이다.
+- 반복문 등이 존재할 경우 가능한 경로가 무한대에 가까워져 현실적으로 100% 달성이 거의 불가능하다.
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/9fc438ea171f82b4ac1f01026043fcfe">2일차</mention> <span color="gray">(정처기 2과목)</span>

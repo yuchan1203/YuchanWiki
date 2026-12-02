@@ -1,0 +1,86 @@
+title: Git 구성 요소
+icon: 4️⃣
+truncated: no
+---
+<h1 color="red_bg">
+Repository (저장소)
+</h1>
+
+<callout color="gray_bg">
+- 프로젝트의 소스코드, 파일 구조, 전체 변경 이력, 브랜치 정보 등이 저장되는 보관소이다.
+- 프로젝트의 과거부터 현재까지 모든 스냅샷을 보관하여 언제든 원하는 시점으로 코드를 복원할 수 있게 한다.
+</callout>
+
+<h1 color="red_bg">
+Commit
+</h1>
+
+<callout color="gray_bg">
+- 소스코드의 특정 시점 상태를 저장소에 영구적으로 기록하는 버전 저장 지점이다.
+- 단순한 변경 사항 목록이 아닌, 커밋 시점의 프로젝트 전체 상태를 고유한 해시와 함께 저장한다.
+- 어떤 이유로 어떤 코드를 수정했는지 설명하는 메시지를 반드시 함께 기록해야 한다.
+- 원격 저장소로 즉시 올라가지 않고 내 컴퓨터에 먼저 기록된다.
+- 작성자 정보와 작업 일시가 이력에 영구적으로 보관된다.
+</callout>
+
+<h1 color="red_bg">
+Branch
+</h1>
+
+<callout color="gray_bg">
+- 메인 소스코드와 격리된 독립된 작업 공간을 만들어 안전하게 새 기능을 개발하거나 버그를 수정할 수 있게 돕는 분기선이다.
+- 메인 코드에 영향을 주지 않고 여러 작업을 동시 진행할 수 있다.
+- 단순 커밋 참조 포인터 방식으로 작동하여 생성·전환·삭제가 매우 빠르다.
+</callout>
+
+<h1 color="red_bg">
+Pull Request (PR)
+</h1>
+
+<callout color="gray_bg">
+- 자신이 작업한 브랜치의 변경 사항을 다른 브랜치에 병합해 달라고 요청하는 협업 기능이다.
+- 팀원이 소스코드를 검토하고 \{ 질문, 수정 요청, 승인 \} 등의 피드백을 전달한다.
+- 병합 전 빌드 및 단위 테스트를 자동으로 실행하여 메인 코드의 파손을 방지한다.
+- 병합 대상 브랜치와의 코드 충돌 여부를 사전에 파악한다.
+- \{ 작업 목적, 관련 Issue 번호, 논의 과정 \}을 원격 저장소에 기록으로 남긴다.
+</callout>
+
+<h1 color="red_bg">
+Working Directory (작업 디렉토리)
+</h1>
+
+<callout color="gray_bg">
+- 사용자가 컴퓨터의 파일 시스템에서 직접 파일을 생성, 수정, 삭제하는 실제 작업 공간이다.
+- 작업 디렉토리 최상단에 버전 관리 정보를 담은 숨김 폴더(<code>.git</code>)가 위치한다.
+</callout>
+
+<h1 color="red_bg">
+Staging Area (Index)
+</h1>
+
+<callout color="gray_bg">
+- 작업 디렉토리에서 수정한 파일 중 다음 커밋에 포함할 변경 사항을 선별해 올리는 임시 준비 영역이다.
+</callout>
+
+<h1 color="red_bg">
+Push
+</h1>
+
+<callout color="gray_bg">
+- 내 컴퓨터에 기록된 커밋 이력을 원격 저장소로 업로드하여 반영하는 작업이다.
+- 로컬에서 작업한 결과물을 클라우드에 백업하고, 팀원들과 소스코드를 공유하기 위해 수행한다.
+- Commit으로 로컬 저장소에 먼저 저장되어 있는 상태여야 Push가 가능하다.
+</callout>
+
+<h1 color="red_bg">
+Pull
+</h1>
+
+<callout color="gray_bg">
+- 원격 저장소의 최신 커밋 이력을 가져와 내 컴퓨터의 코드와 자동으로 병합하는 작업이다.
+- Push하기 전에는 항상 먼저 Pull을 받아야 한다.
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/3cf438ea171f80e8bfb1c4ace9614fa1">6일차</mention>

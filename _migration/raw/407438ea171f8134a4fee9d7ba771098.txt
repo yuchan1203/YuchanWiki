@@ -1,0 +1,40 @@
+title: 정규화와 반정규화
+icon: 5️⃣
+truncated: no
+---
+<h1 color="red_bg">
+정규화
+</h1>
+
+<callout color="gray_bg">
+- 데이터의 중복을 줄이고 이상 현상을 방지하기 위해 테이블을 구조적으로 분할하는 과정이다.
+- 분할된 테이블들을 조인했을 때 원래 데이터 그대로 복원 가능해야 한다.
+- 테이블들을 분할하더라도 기존의 함수적 종속 관계가 유지되어야 한다.
+
+<image source="notion-file-block://1ad7b2fb-4178-4053-9c0f-157521dc0b84/7e192d50-0368-467a-969d-8649287cba17?space_id=aff08049-b26d-4a57-91c2-a6804f48842e&name=image.png">
+정규형 단계
+</image>
+</callout>
+
+<h1 color="red_bg">
+반정규화
+</h1>
+
+<callout color="gray_bg">
+- 시스템의 조회 성능을 향상시키기 위해 의도적으로 중복을 허용하거나 구조를 재통합하는 과정이다.
+- 조인 오버헤드를 줄여 조회 성능을 최적화하는 것을 주요 목적으로 한다.
+</callout>
+
+<h1 color="red_bg">
+이상 현상
+</h1>
+
+<callout color="gray_bg">
+- 데이터를 추가할 때 원하지 않는 불필요한 정보까지 강제로 함께 입력해야 하는 문제가 존재한다.
+- 특정 정보를 삭제할 때 연관된 다른 중요한 정보까지 함께 지워지는 문제가 존재한다.
+- 중복 저장된 데이터 중 일부만 변경되어 일관성이 깨지고 데이터 불일치가 발생하는 문제가 존재한다.
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/39d438ea171f83dea44381b84d544360">1일차</mention> <span color="gray">(정처기 3과목)</span>

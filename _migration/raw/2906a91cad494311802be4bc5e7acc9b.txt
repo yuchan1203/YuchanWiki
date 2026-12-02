@@ -1,0 +1,63 @@
+title: 게임 AI (FSM·내비게이션)
+icon: 5️⃣
+truncated: no
+---
+<h1 color="red_bg">
+유한 상태 머신 (FSM)
+</h1>
+
+<callout color="gray_bg">
+<callout icon="⚠️" color="yellow_bg">
+아직 작성되지 않은 항목입니다. (출처: 3D 정리과제 4일차)
+</callout>
+</callout>
+
+<h1 color="red_bg">
+FSM vs HFSM vs Behavior Tree vs State Tree vs Utility AI
+</h1>
+
+<callout color="gray_bg">
+<callout icon="⚠️" color="yellow_bg">
+아직 작성되지 않은 항목입니다. (출처: 3D 정리과제 4일차)
+</callout>
+</callout>
+
+<h1 color="red_bg">
+UnityHFSM
+</h1>
+
+<callout color="gray_bg">
+<callout icon="⚠️" color="yellow_bg">
+아직 작성되지 않은 항목입니다. (출처: 3D 정리과제 4일차)
+</callout>
+</callout>
+
+<h1 color="red_bg">
+유니티 내비게이션 (AI Navigation)
+</h1>
+
+<callout color="gray_bg">
+<callout icon="⚠️" color="yellow_bg">
+아직 작성되지 않은 항목입니다. (출처: 3D 정리과제 7일차)
+</callout>
+
+### NavMeshSurface
+
+(작성 예정)
+
+### NavMeshAgent
+
+(작성 예정)
+
+### NavMeshObstacle
+
+(작성 예정)
+
+### NavMeshModifier
+
+(작성 예정)
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/408438ea171f8040af58fc7c8840f9bc">3D 정리과제</mention>

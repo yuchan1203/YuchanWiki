@@ -1,0 +1,46 @@
+title: 인증서 폐기 상태 검증 방식
+icon: 6️⃣
+truncated: no
+---
+<h1 color="red_bg">
+개요
+</h1>
+
+<callout color="gray_bg">
+- 유효 기간이 지나지 않았더라도 유출, 폐기 등의 사유로 신뢰성을 잃은 인증서를 검증하는 기술이다.
+</callout>
+
+<h1 color="red_bg">
+CRL (Certificate Revocation List)
+</h1>
+
+<callout color="gray_bg">
+- CA가 폐기된 인증서 목록을 주기적으로 생성하여 저장소에 배포하는 방식이다.
+- 클라이언트가 폐기 목록 전체를 다운로드받아 자체적으로 조회한다.
+- 목록이 누적될수록 파일 크기가 커져 네트워크 트래픽 및 메모리 부담이 증가한다.
+- 주기적 배포 특성상 실시간 폐기 상태 반영이 불가능하다.
+</callout>
+
+<h1 color="red_bg">
+OCSP (Online Certificate Status Protocol)
+</h1>
+
+<callout color="gray_bg">
+- 클라이언트가 검증하려는 특정 인증서의 상태를 OCSP 서버에 실시간으로 질의하여 확인하는 네트워크 프로토콜이다.
+- 해당 인증서 단 1개에 대한 상태값만 수신하여 트래픽 소모가 매우 적다.
+- 실시간으로 최신 폐기 상태 확인이 가능하다.
+- OCSP 서버 장애 시 서비스 지연 가능성 및 사용자의 접속 정보가 서버에 노출되는 프라이버시 문제가 존재한다.
+</callout>
+
+<h1 color="red_bg">
+OCSP Stapling
+</h1>
+
+<callout color="gray_bg">
+- 웹 서버가 CA로부터 미리 받아둔 OCSP 응답서를 TLS 연결 과정에서 클라이언트에 함께 전달하는 기술이다.
+- 클라이언트가 직접 OCSP 서버에 질의하지 않아도 되므로 접속 속도가 향상된다.
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/d9f438ea171f82a0b53681a8b7bbcec2">8일차</mention> <span color="gray">(정처기 5과목)</span>

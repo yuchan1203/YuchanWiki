@@ -1,0 +1,100 @@
+title: 스크립터블 오브젝트 (ScriptableObject)
+icon: 2️⃣
+truncated: no
+---
+<h1 color="red_bg">
+개요
+</h1>
+
+<callout color="gray_bg">
+유니티 클래스 분류 속 ScriptableObject의 위치는 <mention url="https://app.notion.com/p/407438ea171f81fb9e47eb9403619200">컴포넌트 기반 아키텍처와 유니티 클래스</mention> 페이지의 유니티 클래스 절을 참고한다.
+
+- 유니티에서 대량의 데이터를 독립적으로 저장하고 관리할 수 있는 데이터 컨테이너 클래스이다.
+- 게임 오브젝트나 프리팹마다 데이터를 중복해서 가질 필요 없이 하나의 SO 에셋을 여러 오브젝트가 참조하여 사용한다.
+- 씬에 종속되지 않고 프로젝트 내 에셋 파일로 존재하므로 씬 전환과 무관하게 데이터가 유지된다.
+- <code>[CreateAssetMenu]</code> 어트리뷰트를 사용해 유니티 에디터에서 마우스 우클릭으로 쉽게 데이터 에셋을 생성하고 인스펙터에서 직관적으로 편집할 수 있다.
+- 아래는 SO의 기본 사용 예시이다.
+- \{ 아이템 데이터베이스, 캐릭터 능력치 및 기본 설정값, 대화 시스템 및 퀘스트 데이터, 게임 설정 \} 등에 활용된다.
+
+```cs
+[CreateAssetMenu(fileName = "NewItem", menuName = "Inventory/Item")]
+public class ItemData : ScriptableObject {
+    public string itemName;
+    public int itemID;
+    public Sprite itemIcon;
+}
+```
+</callout>
+
+<h1 color="red_bg">
+외부 파일 방식과의 차이
+</h1>
+
+<callout color="gray_bg">
+<table>
+<colgroup>
+<col width="134" />
+<col width="212" />
+<col width="203" />
+</colgroup>
+<tr>
+<td>
+<b>비교 항목</b>
+</td>
+<td>
+<b>스크립터블 오브젝트 (SO)</b>
+</td>
+<td>
+<b>엑셀 / 외부 파일</b>
+</td>
+</tr>
+<tr>
+<td>
+<b>엔진 통합</b>
+</td>
+<td>
+유니티 에디터에 기본 포함, 인스펙터에서 직관적 편집 가능
+</td>
+<td>
+외부 프로그램(엑셀 등) 필요, 파싱(Parsing) 코드 구현 필수
+</td>
+</tr>
+<tr>
+<td>
+<b>에셋 참조</b>
+</td>
+<td>
+프리팹, 스프라이트, 오디오 클립 등을 <b>직접 드래그해서 링크</b> 가능
+</td>
+<td>
+텍스트 경로나 ID만 저장 가능하므로 별도 로딩 로직 필요
+</td>
+</tr>
+<tr>
+<td>
+<b>런타임 성능</b>
+</td>
+<td>
+빌드 시 에셋 데이터로 포함되어 즉시 메모리 접근 가능
+</td>
+<td>
+실행 시 파일을 읽어와 파싱하는 추가 연산과 시간 소모 발생
+</td>
+</tr>
+<tr>
+<td>
+<b>버전 관리 (Git)</b>
+</td>
+<td>
+YAML 텍스트로 저장 설정 시 변경 사항 비교 및 관리 용이
+</td>
+<td>
+바이너리 파일(<code>.xlsx</code>) 형태라 Git 협업 시 충돌 해결이 어려움
+</td>
+</tr>
+</table>
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/3d1438ea171f8051b3bdfa9a1567610c">14일차</mention>

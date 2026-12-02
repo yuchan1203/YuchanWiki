@@ -1,0 +1,188 @@
+// 유찬위키 로컬 서버: wiki/ 폴더의 Markdown 파일을 읽고 쓰는 작은 HTTP 서버
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { exec } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const WIKI = path.join(ROOT, 'wiki');
+const PAGES = path.join(WIKI, 'pages');
+const IMAGES = path.join(WIKI, 'images');
+const TOC = path.join(WIKI, 'toc.json');
+const LINKS = path.join(WIKI, 'links.json');
+const PUBLIC = path.join(__dirname, 'public');
+const PORT = Number(process.env.PORT) || 4567;
+
+for (const d of [WIKI, PAGES, IMAGES]) fs.mkdirSync(d, { recursive: true });
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+// ---------- 파일 읽기/쓰기 ----------
+function readJson(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
+}
+
+function writeJson(file, data) {
+  fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8');
+}
+
+// 페이지 파일명(슬러그): 윈도우에서 못 쓰는 문자만 바꾼다
+function toSlug(title) {
+  return title.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim();
+}
+
+function pageFile(slug) {
+  const file = path.join(PAGES, slug + '.md');
+  if (path.dirname(file) !== PAGES) throw new Error('잘못된 페이지 이름');
+  return file;
+}
+
+function loadAll() {
+  const toc = readJson(TOC, []);
+  const links = readJson(LINKS, { aliases: {}, exclude: [] });
+  const pages = {};
+  for (const f of fs.readdirSync(PAGES)) {
+    if (!f.endsWith('.md')) continue;
+    const slug = f.slice(0, -3);
+    pages[slug] = fs.readFileSync(path.join(PAGES, f), 'utf8');
+  }
+  return { toc, links, pages };
+}
+
+// ---------- 변경 알림 (외부에서 파일을 고치면 앱이 다시 불러오도록) ----------
+const clients = new Set();
+let notifyTimer = null;
+let suppressUntil = 0;
+function notifyChange() {
+  if (Date.now() < suppressUntil) return;
+  clearTimeout(notifyTimer);
+  notifyTimer = setTimeout(() => {
+    for (const res of clients) res.write('data: changed\n\n');
+  }, 300);
+}
+try { fs.watch(WIKI, { recursive: true }, notifyChange); } catch { /* 감시 실패해도 앱은 동작 */ }
+
+// ---------- HTTP ----------
+function send(res, status, body, type = 'application/json; charset=utf-8') {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+function readBody(req, limit = 30 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(new Error('너무 큰 요청')); req.destroy(); }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function serveFile(res, base, rel) {
+  const file = path.normalize(path.join(base, rel));
+  if (!file.startsWith(base)) return send(res, 403, { error: 'forbidden' });
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, { error: 'not found' });
+    send(res, 200, data, MIME[path.extname(file).toLowerCase()] || 'application/octet-stream');
+  });
+}
+
+// 저장할 때 서버가 일으킨 파일 변경은 알림에서 뺀다
+function quietWrite(fn) {
+  suppressUntil = Date.now() + 1000;
+  fn();
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const p = decodeURIComponent(url.pathname);
+
+    if (p === '/api/wiki' && req.method === 'GET') return send(res, 200, loadAll());
+
+    if (p === '/api/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+      res.write('retry: 2000\n\n');
+      clients.add(res);
+      req.on('close', () => clients.delete(res));
+      return;
+    }
+
+    // 페이지 저장
+    if (p.startsWith('/api/page/') && req.method === 'PUT') {
+      const slug = p.slice('/api/page/'.length);
+      const { content } = JSON.parse((await readBody(req)).toString('utf8'));
+      const file = pageFile(slug);
+      if (!fs.existsSync(file)) return send(res, 404, { error: '페이지가 없습니다' });
+      quietWrite(() => fs.writeFileSync(file, content.replace(/\r\n/g, '\n'), 'utf8'));
+      return send(res, 200, { ok: true });
+    }
+
+    // 새 페이지 만들기
+    if (p === '/api/page' && req.method === 'POST') {
+      const { title, category, group } = JSON.parse((await readBody(req)).toString('utf8'));
+      if (!title || !title.trim()) return send(res, 400, { error: '제목을 입력하세요' });
+      const slug = toSlug(title);
+      const file = pageFile(slug);
+      if (fs.existsSync(file)) return send(res, 409, { error: '같은 이름의 페이지가 이미 있습니다' });
+      const toc = readJson(TOC, []);
+      const cat = toc.find((c) => c.category === category);
+      const grp = cat && cat.groups.find((g) => g.name === group);
+      if (!grp) return send(res, 400, { error: '분류를 찾을 수 없습니다' });
+      quietWrite(() => {
+        fs.writeFileSync(file, `---\ntitle: ${title.trim()}\nicon: \n---\n\n# 새 섹션\n\n`, 'utf8');
+        grp.pages.push(slug);
+        writeJson(TOC, toc);
+      });
+      return send(res, 200, { ok: true, slug });
+    }
+
+    // 이미지 붙여넣기 업로드
+    if (p === '/api/image' && req.method === 'POST') {
+      const slug = url.searchParams.get('page') || 'image';
+      const ext = (url.searchParams.get('ext') || 'png').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png';
+      const data = await readBody(req);
+      const name = `${toSlug(slug).replace(/\s+/g, '_')}-${Date.now()}.${ext}`;
+      quietWrite(() => fs.writeFileSync(path.join(IMAGES, name), data));
+      return send(res, 200, { ok: true, path: `../images/${name}` });
+    }
+
+    if (p.startsWith('/images/')) return serveFile(res, IMAGES, p.slice('/images/'.length));
+    if (p === '/vendor/markdown-it.min.js') {
+      return serveFile(res, path.join(ROOT, 'node_modules', 'markdown-it', 'dist'), 'markdown-it.min.js');
+    }
+    if (p === '/' || p === '/index.html') return serveFile(res, PUBLIC, 'index.html');
+    return serveFile(res, PUBLIC, p.slice(1));
+  } catch (e) {
+    send(res, 500, { error: String(e.message || e) });
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  const url = `http://localhost:${PORT}`;
+  console.log(`유찬위키 실행 중: ${url}  (종료: Ctrl+C)`);
+  if (process.argv.includes('--open')) exec(`start "" "${url}"`);
+});
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.log(`이미 실행 중입니다: http://localhost:${PORT}`);
+    if (process.argv.includes('--open')) exec(`start "" "http://localhost:${PORT}"`);
+    setTimeout(() => process.exit(0), 500);
+  } else throw e;
+});

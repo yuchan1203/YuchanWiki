@@ -1,0 +1,17 @@
+title: 럼바우 객체지향 분석 기법
+icon: 5️⃣
+truncated: no
+---
+<h1 color="red_bg">
+개요
+</h1>
+
+<callout color="gray_bg">
+<callout icon="⚠️" color="yellow_bg">
+원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
+</callout>
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/4e7438ea171f83a9ba6b81c22cb696d3">9일차</mention> <span color="gray">(정처기 1과목)</span>

@@ -1,0 +1,59 @@
+title: 연출을 위한 수학
+icon: 2️⃣
+truncated: no
+---
+<h1 color="red_bg">
+삼각함수
+</h1>
+
+<callout color="gray_bg">
+- $\cos\theta$와 $\sin\theta$ 조합으로 오브젝트를 원 모양으로 회전시키거나 위아래로 흔들리는 움직임을 구현한다.
+- <code>Mathf.Atan2(y, x)</code>를 이용해 두 위치 사이의 각도를 정확하게 계산하여 조준선이나 회전 각도를 산출할 때 사용한다.
+</callout>
+
+<h1 color="red_bg">
+호도법
+</h1>
+
+<callout color="gray_bg">
+- 호의 길이가 반지름의 길이와 같아질 때의 각도를 1 라디안으로 정의하는 각도 표시법이다.
+- 도와 달리 라디안은 실수의 개념이다.
+- 수학적 계산과 미적분, 컴퓨터 연산 등에 훨씬 유리하다.
+</callout>
+
+<h1 color="red_bg">
+벡터의 외적
+</h1>
+
+<callout color="gray_bg">
+- 두 벡터에 동시에 수직인 새로운 벡터를 구하는 연산이다.
+- 결과값은 벡터이다.
+- 2차원 공간에서 외적 결과의 Z값 부호를 통해 대상이 나의 왼쪽에 있는지 오른쪽에 있는지 판별할 수 있다.
+- 오브젝트가 목표를 향해 회전할 때 시계 방향인지 반시계 방향인지 결정한다.
+- 3차원 표면의 수직 방향을 구할 때 사용한다.
+</callout>
+
+<h1 color="red_bg">
+벡터의 내적
+</h1>
+
+<callout color="gray_bg">
+- 두 벡터의 크기와 시야각의 코사인 값을 곱한 값이다.
+- 결과값은 스칼라이다.
+- 결과가 양수면 같은 방향, 음수면 반대 방향, 0이면 수직이다.
+- 플레이어의 정면 벡터와 적의 위치 벡터를 내적하여 적이 내 앞에 있는지, 시야 내에 있는지 등을 판단할 수 있다.
+</callout>
+
+<h1 color="red_bg">
+Mathf 라이브러리
+</h1>
+
+<callout color="gray_bg">
+<callout icon="⚠️" color="yellow_bg">
+원본(정리 11일차)에 아직 작성되지 않은 항목입니다. (목차에 Mathf 라이브러리 기능, 보간(Mathf.Lerp 등)의 원리가 적혀 있음)
+</callout>
+</callout>
+
+---
+
+<span color="gray">원본: </span><mention url="https://app.notion.com/p/3d1438ea171f80b08adffc59e460238f">11일차</mention>
