@@ -7,6 +7,15 @@
 `유찬위키 실행.bat` 을 더블클릭하면 브라우저에서 `http://localhost:4567` 이 열린다.
 검은 창(서버)을 닫으면 앱도 꺼진다. Node.js 가 설치되어 있어야 한다.
 
+## 공유 (GitHub Pages)
+
+읽기 전용 사이트: https://yuchan1203.github.io/YuchanWiki/
+
+- `main` 에 push 하면 GitHub Actions(`.github/workflows/pages.yml`)가 `node app/export.js` 로 사이트를 만들어 자동 배포한다. 1~2분 걸린다.
+- 배포가 안 되면 저장소의 Actions 탭 → 「Deploy wiki to GitHub Pages」 → Run workflow 로 직접 돌린다.
+- 사이트에는 편집 버튼과 노션 원본 링크가 없고, 검색엔진에 노출되지 않도록 `noindex` 를 넣었다 (완전히 막지는 못한다).
+- 저장소가 공개라서 `wiki/` 와 `_migration/` 의 모든 파일을 누구나 볼 수 있다.
+
 ## 기능
 
 - **키워드 검색** (Ctrl+K): 페이지 제목, 섹션 제목, 소제목, 본문을 찾는다. 띄어쓰기는 무시하고, 여러 단어는 모두 포함된 섹션만 보여 준다. 분류 필터와 「제목·섹션명만」 옵션이 있다.
