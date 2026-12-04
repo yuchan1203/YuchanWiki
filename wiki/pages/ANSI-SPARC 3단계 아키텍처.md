@@ -2,7 +2,7 @@
 title: ANSI-SPARC 3단계 아키텍처
 icon: 4️⃣
 notion: 407438ea171f816b89e1e608821ec96b
-source: [1일차](https://app.notion.com/p/39d438ea171f83dea44381b84d544360) (정처기 3과목)
+source: 1일차 (정처기 3과목)
 ---
 
 # 개요

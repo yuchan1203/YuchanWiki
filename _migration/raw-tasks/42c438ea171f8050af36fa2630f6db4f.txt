@@ -1,0 +1,45 @@
+title: 개인
+icon: 
+truncated: no
+---
+<h1 color="red_bg">
+1일차
+</h1>
+
+<callout color="gray_bg">
+- 히트스톱
+- 게임 필
+- QTE
+</callout>
+
+<h1 color="red_bg">
+2일차
+</h1>
+
+<callout color="gray_bg">
+<p />
+</callout>
+
+<h1 color="red_bg">
+3일차
+</h1>
+
+<callout color="gray_bg">
+<p />
+</callout>
+
+<h1 color="red_bg">
+4일차
+</h1>
+
+<callout color="gray_bg">
+<p />
+</callout>
+
+<h1 color="red_bg">
+5일차
+</h1>
+
+<callout color="gray_bg">
+<p />
+</callout>

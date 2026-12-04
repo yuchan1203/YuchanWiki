@@ -7,13 +7,14 @@ const { exec } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const WIKI = path.join(ROOT, 'wiki');
 const PAGES = path.join(WIKI, 'pages');
+const TASKS = path.join(WIKI, 'tasks'); // 정리과제 (일차별 키워드 목록)
 const IMAGES = path.join(WIKI, 'images');
 const TOC = path.join(WIKI, 'toc.json');
 const LINKS = path.join(WIKI, 'links.json');
 const PUBLIC = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT) || 4567;
 
-for (const d of [WIKI, PAGES, IMAGES]) fs.mkdirSync(d, { recursive: true });
+for (const d of [WIKI, PAGES, TASKS, IMAGES]) fs.mkdirSync(d, { recursive: true });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -43,22 +44,25 @@ function toSlug(title) {
   return title.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim();
 }
 
-function pageFile(slug) {
-  const file = path.join(PAGES, slug + '.md');
-  if (path.dirname(file) !== PAGES) throw new Error('잘못된 페이지 이름');
+function pageFile(slug, kind = 'page') {
+  const dir = kind === 'task' ? TASKS : PAGES;
+  const file = path.join(dir, slug + '.md');
+  if (path.dirname(file) !== dir) throw new Error('잘못된 페이지 이름');
   return file;
+}
+
+function readDir(dir) {
+  const out = {};
+  for (const f of fs.readdirSync(dir)) {
+    if (f.endsWith('.md')) out[f.slice(0, -3)] = fs.readFileSync(path.join(dir, f), 'utf8');
+  }
+  return out;
 }
 
 function loadAll() {
   const toc = readJson(TOC, []);
   const links = readJson(LINKS, { aliases: {}, exclude: [] });
-  const pages = {};
-  for (const f of fs.readdirSync(PAGES)) {
-    if (!f.endsWith('.md')) continue;
-    const slug = f.slice(0, -3);
-    pages[slug] = fs.readFileSync(path.join(PAGES, f), 'utf8');
-  }
-  return { toc, links, pages };
+  return { toc, links, pages: readDir(PAGES), tasks: readDir(TASKS) };
 }
 
 // ---------- 변경 알림 (외부에서 파일을 고치면 앱이 다시 불러오도록) ----------
@@ -124,11 +128,11 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // 페이지 저장
+    // 페이지·정리과제 저장 (?kind=task 면 정리과제)
     if (p.startsWith('/api/page/') && req.method === 'PUT') {
       const slug = p.slice('/api/page/'.length);
       const { content } = JSON.parse((await readBody(req)).toString('utf8'));
-      const file = pageFile(slug);
+      const file = pageFile(slug, url.searchParams.get('kind') === 'task' ? 'task' : 'page');
       if (!fs.existsSync(file)) return send(res, 404, { error: '페이지가 없습니다' });
       quietWrite(() => fs.writeFileSync(file, content.replace(/\r\n/g, '\n'), 'utf8'));
       return send(res, 200, { ok: true });
@@ -150,6 +154,18 @@ const server = http.createServer(async (req, res) => {
         grp.pages.push(slug);
         writeJson(TOC, toc);
       });
+      return send(res, 200, { ok: true, slug });
+    }
+
+    // 새 정리과제 만들기
+    if (p === '/api/task' && req.method === 'POST') {
+      const { title } = JSON.parse((await readBody(req)).toString('utf8'));
+      if (!title || !title.trim()) return send(res, 400, { error: '이름을 입력하세요' });
+      const slug = toSlug(title);
+      const file = pageFile(slug, 'task');
+      if (fs.existsSync(file)) return send(res, 409, { error: '같은 이름의 정리과제가 이미 있습니다' });
+      const order = Object.keys(readDir(TASKS)).length + 1;
+      quietWrite(() => fs.writeFileSync(file, `---\ntitle: ${title.trim()}\nicon: \norder: ${order}\n---\n# 1일차\n`, 'utf8'));
       return send(res, 200, { ok: true, slug });
     }
 

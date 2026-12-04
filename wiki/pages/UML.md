@@ -2,7 +2,7 @@
 title: UML
 icon: 4️⃣
 notion: 407438ea171f8181ba49d89d2fa10dd1
-source: [9일차](https://app.notion.com/p/4e7438ea171f83a9ba6b81c22cb696d3) (정처기 1과목)
+source: 9일차 (정처기 1과목)
 ---
 
 # 개요

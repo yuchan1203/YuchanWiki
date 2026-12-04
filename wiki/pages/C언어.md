@@ -2,7 +2,7 @@
 title: C언어
 icon: 4️⃣
 notion: 407438ea171f812e8d66da2d09c9801f
-source: [2일차](https://app.notion.com/p/d42438ea171f825daffa010977deb6ca) · [7일차](https://app.notion.com/p/a5b438ea171f82f5a2770156b1e4d785) (정처기 4과목)
+source: 2일차 · 7일차 (정처기 4과목)
 ---
 
 # 기본 데이터형

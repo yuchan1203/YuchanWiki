@@ -2,7 +2,7 @@
 title: 애니메이터 (Mecanim)
 icon: 5️⃣
 notion: 3665fca95f25435e920b03a36df6799b
-source: [10일차](https://app.notion.com/p/3d1438ea171f80069b2fd09cfb9fb2ab) · [2D 정리과제](https://app.notion.com/p/408438ea171f80cbb0fefa5d33163154) · [3D 정리과제](https://app.notion.com/p/408438ea171f8040af58fc7c8840f9bc)
+source: 10일차 · [[2D 정리과제]] · [[3D 정리과제]]
 ---
 
 # 애니메이터 (Animator)

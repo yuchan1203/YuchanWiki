@@ -2,7 +2,7 @@
 title: CharacterController
 icon: 4️⃣
 notion: 407438ea171f816cb7c2e097478186fe
-source: [3D 정리과제](https://app.notion.com/p/408438ea171f8040af58fc7c8840f9bc) · [1일차](https://app.notion.com/p/3db438ea171f80bb978bfe2f4677c2d0)
+source: [[3D 정리과제]] · 1일차
 ---
 
 # 개요

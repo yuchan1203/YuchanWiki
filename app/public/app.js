@@ -37,8 +37,8 @@ function parsePage(slug, raw) {
 
 function buildRaw(meta, body) {
   const lines = ['---', `title: ${meta.title}`, `icon: ${meta.icon || ''}`];
-  if (meta.notion) lines.push(`notion: ${meta.notion}`);
-  if (meta.source) lines.push(`source: ${meta.source}`);
+  // 나머지 항목(notion, source, order …)은 원래 순서대로, 빈 값은 뺀다
+  for (const [k, v] of Object.entries(meta)) if (k !== 'title' && k !== 'icon' && v) lines.push(`${k}: ${v}`);
   lines.push('---', '');
   return lines.join('\n') + body.replace(/^\n+/, '');
 }
@@ -127,7 +127,203 @@ async function loadData() {
   S.links = Object.assign({ aliases: {}, exclude: [] }, data.links || {});
   S.pages = {};
   for (const [slug, raw] of Object.entries(data.pages)) S.pages[slug] = parsePage(slug, raw);
+  S.tasks = {};
+  for (const [name, raw] of Object.entries(data.tasks || {})) S.tasks[name] = parseTask(name, raw);
   rebuildIndexes();
+}
+
+/* =========================================================
+   정리과제 (wiki/tasks): 일차별 키워드 목록. 블록 편집 등에서는 '@이름' 키로 부른다
+   ========================================================= */
+S.tasks = {};
+S.backlinks = {}; // 위키 slug -> [{ name, day }] 이 페이지를 가리키는 정리과제 일차
+const isTaskKey = (k) => String(k).startsWith('@');
+const docOf = (key) => (isTaskKey(key) ? S.tasks[key.slice(1)] : S.pages[key]);
+const taskHref = (name, sid) => '#/t/' + encodeURIComponent(name) + (sid ? '/' + encodeURIComponent(sid) : '');
+const docHref = (key, sid) => (isTaskKey(key) ? taskHref(key.slice(1), sid) : pageHref(key, sid));
+const taskList = () => Object.values(S.tasks).sort((a, b) => (+a.meta.order || 99) - (+b.meta.order || 99) || a.name.localeCompare(b.name));
+
+function parseTask(name, raw) {
+  const t = parsePage('@' + name, raw);
+  t.kind = 'task';
+  t.name = name;
+  return t;
+}
+
+// 정리과제의 첫 단계 항목과 상태
+// done: 위키 링크가 있음 / found: 같은 이름의 위키 섹션이 있음(연결 안 함) / new: 위키에 없음 / skip: [실습]
+function taskItems(t) {
+  const items = [];
+  let day = '';
+  let fence = false;
+  t.body.split('\n').forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (fence) return;
+    const h = line.match(/^#\s+(.+?)\s*#*\s*$/);
+    if (h) { day = plainInline(h[1]).trim(); return; }
+    const m = line.match(/^[-*+]\s+(.*)$/);
+    if (m) { items.push({ line: i, day, raw: m[1], subs: [] }); return; }
+    const sm = line.match(/^\s+[-*+]\s+(.*)$/);
+    const last = items[items.length - 1];
+    if (sm && last && last.day === day) last.subs.push(sm[1]);
+  });
+  for (const it of items) {
+    it.label = it.raw.split(/\s+→\s*/)[0].trim();
+    it.links = [...it.raw.matchAll(WIKILINK_RE)].map((m) => ({ slug: m[1].trim(), sec: m[2] && m[2].trim() }));
+    if (/\[실습\]/.test(it.raw)) it.status = 'skip';
+    else if (it.links.length) it.status = 'done';
+    else {
+      it.target = matchTerm(it.label);
+      it.status = it.target ? 'found' : 'new';
+    }
+  }
+  return items;
+}
+
+// 항목 이름과 같은 위키 페이지·섹션을 찾는다 (자동 링크 사전 이용)
+function matchTerm(label) {
+  if (!S.terms) return null;
+  const text = plainInline(label).replace(/[?？]\s*$/, '').trim();
+  for (const v of [text, ...termVariants(text)]) {
+    const t = S.terms.map.get(norm(v));
+    if (t) return t;
+  }
+  return null;
+}
+
+// 자동 링크 대상(t)을 [[slug#섹션]] 글자로
+function wikiRef(t) {
+  if (t.kind === 'page' || !t.sid) return `[[${t.slug}]]`;
+  const sec = S.pages[t.slug].sections.find((x) => x.id === t.sid.split('--')[0]);
+  return sec ? `[[${t.slug}#${plainInline(sec.title).trim()}]]` : `[[${t.slug}]]`;
+}
+
+function computeTasks() {
+  S.backlinks = {};
+  for (const t of taskList()) {
+    t.items = taskItems(t);
+    t.pending = t.items.filter((x) => x.status === 'new' || x.status === 'found').length;
+    for (const it of t.items) for (const l of it.links) {
+      const list = (S.backlinks[l.slug] = S.backlinks[l.slug] || []);
+      if (!list.some((x) => x.name === t.name && x.day === it.day)) list.push({ name: t.name, day: it.day });
+    }
+  }
+}
+
+function renderTasksNav() {
+  const box = $('#tasks-nav');
+  if (!box) return;
+  const list = taskList();
+  box.innerHTML = `<div class="tasks-title"><span>📋 정리과제</span>${STATIC ? '' : '<button class="add-page" id="add-task" title="새 정리과제">+</button>'}</div>` +
+    list.map((t) => `<a class="toc-page task-link" href="${taskHref(t.name)}" data-task="${esc(t.name)}"><span class="name">${esc(t.meta.title)}</span>${t.pending ? `<span class="badge" title="위키에 아직 반영하지 않은 항목">${t.pending}</span>` : ''}</a>`).join('');
+  const add = $('#add-task');
+  if (add) add.addEventListener('click', createTask);
+  markActive();
+}
+
+async function createTask() {
+  const title = prompt('새 정리과제 이름 (예: 네트워크 정리과제)');
+  if (!title || !title.trim()) return;
+  const res = await fetch('/api/task', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) });
+  const data = await res.json();
+  if (!res.ok) return alert(data.error || '만들지 못했어요');
+  await loadData();
+  location.hash = taskHref(data.slug);
+}
+
+// 「다음 일차」: 마지막 일차 다음 번호로 빈 일차를 만들고 바로 쓰기 시작한다
+function addNextDay(key) {
+  if (S.blk) commitBlock();
+  const t = docOf(key);
+  const nums = [...t.body.matchAll(/^#\s+(\d+)\s*일차\s*$/gm)].map((m) => +m[1]);
+  const n = (nums.length ? Math.max(...nums) : 0) + 1;
+  const body = t.body.replace(/\s+$/, '') + (t.body.trim() ? '\n\n' : '') + `# ${n}일차\n`;
+  savePageBody(key, body);
+  rerenderPageBody(key);
+  const p = docOf(key);
+  const h = p.blocks[p.blocks.length - 1];
+  startBlockEdit(key, { insertAt: h.end });
+  $('.blk-edit')?.scrollIntoView({ block: 'center' });
+}
+
+// 정리과제 항목 옆에 상태 표시와 버튼을 붙인다
+function decorateTask(t, root) {
+  const items = taskItems(t);
+  const lis = [...root.querySelectorAll('.wiki-section > .md > .blk > ul > li, .wiki-section > .md > .blk > ol > li')];
+  if (lis.length !== items.length) return; // 구조가 예상과 다르면 표시하지 않는다
+  lis.forEach((li, i) => {
+    const it = items[i];
+    li.classList.add('task-item', 'st-' + it.status);
+    const box = document.createElement('span');
+    box.className = 'task-st';
+    if (it.status === 'done') box.innerHTML = '<span class="chip done" title="위키에 연결됨">✓</span>';
+    else if (it.status === 'skip') box.innerHTML = '<span class="chip skip">실습</span>';
+    else if (STATIC) box.innerHTML = '<span class="chip new" title="위키에 아직 없음">미반영</span>';
+    else if (it.status === 'found') box.innerHTML = `<button class="chip found task-act" data-act="link" data-line="${it.line}" title="${esc(it.target.label)} 에 연결">🔗 연결: ${esc(it.target.label)}</button>`;
+    else box.innerHTML = `<button class="chip new task-act" data-act="make" data-line="${it.line}" title="위키 페이지에 빈 섹션을 만들고 연결">＋ 위키에 추가</button>`;
+    const sub = li.querySelector(':scope > ul, :scope > ol');
+    const host = li.querySelector(':scope > p') || li;
+    if (sub && host === li) li.insertBefore(box, sub); else host.appendChild(box);
+  });
+}
+
+// 정리과제 한 줄 끝에 링크를 붙여 저장
+function linkTaskLine(key, line, ref) {
+  const t = docOf(key);
+  const lines = t.body.split('\n');
+  lines[line] = lines[line].replace(/\s+$/, '') + ' → ' + ref;
+  savePageBody(key, lines.join('\n'));
+}
+
+function taskAction(btn) {
+  const key = btn.closest('.page-wrap').dataset.slug;
+  const t = docOf(key);
+  const it = taskItems(t).find((x) => x.line === +btn.dataset.line);
+  if (!it) return;
+  const scroll = $('#main').scrollTop;
+  const done = () => { rerenderPageBody(key); $('#main').scrollTop = scroll; };
+  if (btn.dataset.act === 'link') { linkTaskLine(key, it.line, wikiRef(it.target)); done(); toast('연결했어요'); return; }
+  pickPage(`「${plainInline(it.label)}」 섹션을 넣을 위키 페이지`, (slug) => {
+    const title = it.label.replace(/[?？]\s*$/, '').trim();
+    const p = S.pages[slug];
+    const todo = [`:::todo ${t.meta.title} ${it.day}`, ...it.subs.map((x) => '- ' + x), ':::'].join('\n');
+    savePageBody(slug, p.body.replace(/\s+$/, '') + `\n\n# ${title}\n\n${todo}\n`);
+    linkTaskLine(key, it.line, `[[${slug}#${plainInline(title).trim()}]]`);
+    done();
+    toast(`「${p.meta.title}」 맨 아래에 섹션을 만들었어요`);
+  });
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.task-act');
+  if (btn) { e.preventDefault(); taskAction(btn); }
+});
+
+// 위키 페이지 고르기 창
+function pickPage(title, onPick) {
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="modal page-picker" role="dialog" aria-label="${esc(title)}">
+    <div class="pp-head"><b>${esc(title)}</b><input type="search" placeholder="페이지 이름으로 찾기" autocomplete="off"></div>
+    <div class="pp-list"></div>
+    <div class="pp-foot">새 페이지가 필요하면 먼저 왼쪽 목차의 소분류 ＋ 로 만든 뒤 다시 누르세요 · Esc 닫기</div></div>`;
+  document.body.appendChild(back);
+  const input = back.querySelector('input');
+  const list = back.querySelector('.pp-list');
+  const close = () => back.remove();
+  const draw = () => {
+    const q = norm(input.value);
+    const hits = S.order.filter((s) => !q || norm(S.pages[s].meta.title + S.pages[s].group + S.pages[s].category).includes(q));
+    list.innerHTML = hits.map((s) => `<button class="pp-item" data-slug="${esc(s)}"><span>${esc(S.pages[s].meta.icon || '📄')} ${esc(S.pages[s].meta.title)}</span><small>${esc(S.pages[s].category)} › ${esc(S.pages[s].group)}</small></button>`).join('') || '<div class="pp-empty">찾는 페이지가 없어요</div>';
+  };
+  list.addEventListener('click', (e) => { const b = e.target.closest('.pp-item'); if (b) { close(); onPick(b.dataset.slug); } });
+  input.addEventListener('input', draw);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Enter') { const b = list.querySelector('.pp-item'); if (b) { close(); onPick(b.dataset.slug); } }
+  });
+  back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+  draw();
+  input.focus();
 }
 
 function rebuildIndexes() {
@@ -155,7 +351,9 @@ function rebuildIndexes() {
     }
   }
   S.terms = buildTerms();
+  computeTasks();
   renderToc();
+  renderTasksNav();
   updateTodoCount();
 }
 
@@ -322,7 +520,8 @@ function preprocess(src) {
     out.push(fence ? line : line.replace(WIKILINK_RE, (m, page, sec, text) => {
       const slug = page.trim();
       const label = (text || (sec ? sec.trim() : slug)).replace(/[[\]]/g, '');
-      const href = pageHref(slug, sec ? sectionId(sec) : null);
+      const sid = sec ? sectionId(sec) : null;
+      const href = !S.pages[slug] && S.tasks[slug] ? taskHref(slug, sid) : pageHref(slug, sid);
       return `[${label}](<${href}>)`;
     }));
   }
@@ -335,6 +534,7 @@ function renderMarkdown(text) {
   div.className = 'md';
   div.innerHTML = md.render(preprocess(text));
   div.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+  div.querySelectorAll('a[href^="#/t/"]').forEach((a) => a.classList.add('wikilink', 'tasklink'));
   div.querySelectorAll('a[href^="#/p/"]').forEach((a) => {
     const slug = decodeURIComponent(a.getAttribute('href').slice(4).split('/')[0]);
     a.classList.add('wikilink');
@@ -409,13 +609,14 @@ async function route() {
   const prevRoute = lastRoute;
   lastRoute = parts[0] || '';
   if (parts[0] === 'p' && parts[1]) showPage(parts[1], parts[2], prevRoute === 'p');
+  else if (parts[0] === 't' && parts[1]) showPage('@' + parts[1], parts[2], prevRoute === 't');
   else if (parts[0] === 'edit' && parts[1] && STATIC) { location.replace(pageHref(parts[1])); return; }
   else if (parts[0] === 'edit' && parts[1]) showEditor(parts[1]);
   else if (parts[0] === 'search') showSearch(q.get('q') || '', q.get('cat') || '', q.get('t') === '1');
   else if (parts[0] === 'todo') showTodo(q.get('cat') || '');
   else showHome();
   markActive();
-  if (parts[0] !== 'p' || !parts[2]) main.scrollTop = 0;
+  if ((parts[0] !== 'p' && parts[0] !== 't') || !parts[2]) main.scrollTop = 0;
 }
 
 function markActive() {
@@ -426,6 +627,7 @@ function markActive() {
     a.classList.toggle('active', on);
     if (on) { const d = a.closest('details.toc-group'); if (d) { d.open = true; d.closest('details.toc-cat').open = true; } }
   });
+  document.querySelectorAll('.task-link').forEach((a) => a.classList.toggle('active', parts[0] === 't' && a.dataset.task === parts[1]));
 }
 
 /* =========================================================
@@ -523,31 +725,51 @@ function showHome() {
    ========================================================= */
 function showPage(slug, sid, samePageView) {
   const main = $('#main');
-  const p = S.pages[slug];
-  if (!p) { main.innerHTML = `<div class="page-wrap"><p class="notfound">페이지를 찾을 수 없어요: ${esc(slug)}</p></div>`; return; }
+  const p = docOf(slug);
+  const task = isTaskKey(slug);
+  if (!p) { main.innerHTML = `<div class="page-wrap"><p class="notfound">페이지를 찾을 수 없어요: ${esc(slug.replace(/^@/, ''))}</p></div>`; return; }
   const current = main.querySelector('.page-wrap[data-slug]');
   if (!(samePageView && current && current.dataset.slug === slug)) {
     const wrap = document.createElement('div');
-    wrap.className = 'page-wrap';
+    wrap.className = 'page-wrap' + (task ? ' task-page' : '');
     wrap.dataset.slug = slug;
-    wrap.innerHTML = `<div class="crumbs">${esc(p.category)} › ${esc(p.group)}</div>
-      <div class="page-head"><span class="page-icon">${esc(p.meta.icon || '📄')}</span><h1>${esc(p.meta.title)}</h1>
-      <div class="actions"><span class="save-status" id="save-status"></span><button class="btn" id="edit-btn" title="마크다운 원본 전체를 편집 (E)">원본 편집</button></div></div>`;
+    const actions = STATIC ? '' : task
+      ? '<span class="save-status" id="save-status"></span><button class="btn primary" id="next-day-btn" title="마지막 일차 다음 번호로 빈 일차를 만든다">＋ 다음 일차</button>'
+      : '<span class="save-status" id="save-status"></span><button class="btn" id="edit-btn" title="마크다운 원본 전체를 편집 (E)">원본 편집</button>';
+    wrap.innerHTML = `<div class="crumbs">${task ? '정리과제' : esc(p.category) + ' › ' + esc(p.group)}</div>
+      <div class="page-head"><span class="page-icon">${esc(p.meta.icon || (task ? '📋' : '📄'))}</span><h1>${esc(p.meta.title)}</h1>
+      <div class="actions">${actions}</div></div>`;
+    if (task) {
+      const n = p.items ? p.items.filter((x) => x.status === 'new' || x.status === 'found').length : 0;
+      const info = document.createElement('div');
+      info.className = 'task-info';
+      info.textContent = n ? `위키에 아직 반영하지 않은 항목 ${n}개 · ✓ 표시는 위키에 연결된 항목` : '모든 항목이 위키에 연결되어 있어요';
+      wrap.appendChild(info);
+    }
     const body = document.createElement('div');
     body.className = 'page-body' + (STATIC ? '' : ' editable');
     body.appendChild(renderPageBlocks(p));
     wrap.appendChild(body);
     if (!STATIC) bindBlockEditing(body, slug);
-    if (p.meta.source && !STATIC) {
+    // 이 페이지를 가리키는 정리과제 일차
+    const back = !task && S.backlinks[slug];
+    if (back && back.length) {
+      const el = document.createElement('div');
+      el.className = 'page-source';
+      el.innerHTML = '📋 정리과제: ' + back.map((x) => `<a class="wikilink tasklink" href="${taskHref(x.name, x.day ? sectionId(x.day) : null)}">${esc(x.name)}${x.day ? ' ' + esc(x.day) : ''}</a>`).join(' · ');
+      wrap.appendChild(el);
+    }
+    if (p.meta.source && !(back && back.length)) { // 정리과제 연결이 있으면 옛 출처는 감춘다
       const src = document.createElement('div');
       src.className = 'page-source md';
-      src.innerHTML = '원본: ' + md.renderInline(p.meta.source);
-      src.querySelectorAll('a').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+      src.innerHTML = (p.meta.source.includes('[[') ? '원본: ' : '옛 노션 출처: ') + md.renderInline(preprocess(p.meta.source));
+      src.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
       wrap.appendChild(src);
     }
     main.innerHTML = '';
     main.appendChild(wrap);
-    $('#edit-btn').addEventListener('click', () => { location.hash = '#/edit/' + encodeURIComponent(slug); });
+    $('#edit-btn')?.addEventListener('click', () => { location.hash = '#/edit/' + encodeURIComponent(slug); });
+    $('#next-day-btn')?.addEventListener('click', () => addNextDay(slug));
     document.title = p.meta.title + ' - 유찬위키';
   }
   if (sid) {
@@ -668,11 +890,12 @@ function renderPageBlocks(p) {
     if (s.title && !s.count) {
       s.body.innerHTML = STATIC
         ? '<p class="empty-section">아직 내용이 없어요.</p>'
-        : `<p class="empty-section blk-insert" data-insert="${s.insertAt}">아직 내용이 없어요. 클릭해서 쓰기</p>`;
+        : `<p class="empty-section blk-insert" data-insert="${s.insertAt}">${p.kind === 'task' ? '클릭해서 키워드 쓰기' : '아직 내용이 없어요. 클릭해서 쓰기'}</p>`;
     }
     s.body.querySelectorAll('h2, h3, h4').forEach((h) => { h.id = s.id + '--' + plainInline(h.textContent).trim().replace(/\s+/g, '-'); });
-    autolink(s.body, p.slug, s.id, used);
+    if (p.kind !== 'task') autolink(s.body, p.slug, s.id, used); // 정리과제는 상태 표시로 대신한다
   }
+  if (p.kind === 'task') decorateTask(p, frag);
   if (!STATIC) {
     const add = document.createElement('div');
     add.className = 'blk-insert blk-add';
@@ -692,13 +915,14 @@ document.addEventListener('mouseup', () => { pointerDown = false; }, true);
 function setSaveStatus(msg) { const el = $('#save-status'); if (el) el.textContent = msg; }
 
 async function savePageBody(slug, body) {
-  const p = S.pages[slug];
+  const p = docOf(slug);
   const raw = buildRaw(p.meta, body);
-  S.pages[slug] = parsePage(slug, raw);
+  if (isTaskKey(slug)) S.tasks[slug.slice(1)] = parseTask(slug.slice(1), raw);
+  else S.pages[slug] = parsePage(slug, raw);
   rebuildIndexes();
   setSaveStatus('저장 중…');
   try {
-    const res = await fetch('/api/page/' + encodeURIComponent(slug), {
+    const res = await fetch('/api/page/' + encodeURIComponent(isTaskKey(slug) ? slug.slice(1) : slug) + (isTaskKey(slug) ? '?kind=task' : ''), {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: raw }),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
@@ -715,14 +939,14 @@ function commitBlock() {
   const ed = S.blk;
   if (!ed) return { changed: false, map: (o) => o };
   S.blk = null;
-  const p = S.pages[ed.slug];
+  const p = docOf(ed.slug);
   const body = p.body;
   const text = ed.ta.value.replace(/\s+$/, '');
   let a = ed.start;
   let b = ed.end;
   let s;
   if (ed.insert) {
-    if (!text.trim()) return { changed: false, map: (o) => o };
+    if (!text.trim() || /^[-*+]$/.test(text.trim())) return { changed: false, map: (o) => o };
     s = (a > 0 ? '\n\n' : '') + text + (a === 0 && body.trim() ? '\n\n' : '');
   } else if (!text.trim()) {
     while (a > 0 && body[a - 1] === '\n') a--; // 앞의 빈 줄까지 함께 지운다
@@ -739,7 +963,7 @@ function commitBlock() {
 
 function rerenderPageBody(slug) {
   const body = $('.page-body');
-  const p = S.pages[slug];
+  const p = docOf(slug);
   if (!body || !p || $('.page-wrap')?.dataset.slug !== slug) return;
   body.innerHTML = '';
   body.appendChild(renderPageBlocks(p));
@@ -764,7 +988,7 @@ function caretFromClick(e, text) {
 
 function startBlockEdit(slug, { index = null, insertAt = null, caret = 'end' } = {}) {
   const root = $('.page-body');
-  const p = S.pages[slug];
+  const p = docOf(slug);
   if (!root || !p) return;
   let start;
   let end;
@@ -802,7 +1026,8 @@ function startBlockEdit(slug, { index = null, insertAt = null, caret = 'end' } =
       <span class="hint">Enter 두 번: 새 블록 · Esc: 완료 · ↑↓: 위아래 블록</span>
     </div><textarea spellcheck="false" rows="1"></textarea>`;
   const ta = wrap.querySelector('textarea');
-  ta.value = text;
+  // 정리과제에 새로 쓸 때는 글머리표를 미리 넣어 둔다
+  ta.value = index === null && docOf(slug).kind === 'task' ? '- ' : text;
   const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
   const markDirty = () => { fit(); };
   S.blk = { slug, start, end, insert: index === null, orig: text, ta, wrap };
@@ -852,7 +1077,7 @@ function moveBlockEdit(slug, { off = null, insertAfterEnd = null, caret = 'end',
   const { map } = commitBlock();
   rerenderPageBody(slug);
   $('#main').scrollTop = scroll;
-  const p = S.pages[slug];
+  const p = docOf(slug);
   if (insertAfterEnd !== null) {
     const at = map(insertAfterEnd);
     startBlockEdit(slug, { insertAt: p.blocks.some((b) => b.end === at) ? at : p.body.replace(/\s+$/, '').length });
@@ -877,7 +1102,7 @@ function blockKeys(e, ta, slug, markDirty) {
     finishBlockEdit(slug);
     return;
   }
-  const p = S.pages[slug];
+  const p = docOf(slug);
   const inCode = /^\s*(```|~~~|:::)/.test(value);
   // 끝에서 빈 줄에 Enter → 이 블록을 마치고 아래에 새 블록
   if (e.key === 'Enter' && !e.shiftKey && !mod && !e.isComposing && s === end && s === value.length && !inCode && /\n[ \t]*$/.test(value) && value.trim()) {
@@ -924,7 +1149,7 @@ function bindBlockEditing(root, slug) {
     const blk = e.target.closest('[data-b], .blk-insert');
     if (!blk || !S.blk) return;
     e.preventDefault();
-    const p = S.pages[slug];
+    const p = docOf(slug);
     if (blk.dataset.insert !== undefined) {
       const at = +blk.dataset.insert;
       const { map } = commitBlock();
@@ -943,7 +1168,7 @@ function bindBlockEditing(root, slug) {
     if (!blk) return;
     if (blk.dataset.insert !== undefined) { startBlockEdit(slug, { insertAt: +blk.dataset.insert }); return; }
     const i = +blk.dataset.b;
-    startBlockEdit(slug, { index: i, caret: caretFromClick(e, S.pages[slug].blocks[i].text) });
+    startBlockEdit(slug, { index: i, caret: caretFromClick(e, docOf(slug).blocks[i].text) });
   });
 }
 

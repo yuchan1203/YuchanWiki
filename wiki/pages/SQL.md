@@ -2,7 +2,7 @@
 title: SQL
 icon: 8️⃣
 notion: 407438ea171f811c98e5eb9e2719d8c6
-source: [3일차](https://app.notion.com/p/cf5438ea171f82eb9c8a014638cf179b) (정처기 3과목)
+source: 3일차 (정처기 3과목)
 ---
 
 # SQL 명령어

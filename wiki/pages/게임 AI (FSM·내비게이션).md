@@ -2,7 +2,7 @@
 title: 게임 AI (FSM·내비게이션)
 icon: 5️⃣
 notion: 2906a91cad494311802be4bc5e7acc9b
-source: [3D 정리과제](https://app.notion.com/p/408438ea171f8040af58fc7c8840f9bc)
+source: [[3D 정리과제]]
 ---
 
 # 유한 상태 머신 (FSM)

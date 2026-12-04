@@ -2,7 +2,7 @@
 title: CI/CD
 icon: 6️⃣
 notion: 407438ea171f815aa9e8dbb35b06bf33
-source: [9일차](https://app.notion.com/p/3d1438ea171f80418c2cdde32206e2bc)
+source: 9일차
 ---
 
 # 개요

@@ -2,7 +2,7 @@
 title: SO 데이터 관리 방식
 icon: 3️⃣
 notion: 407438ea171f81448bb8e9287a49dd65
-source: [14일차](https://app.notion.com/p/3d1438ea171f8051b3bdfa9a1567610c)
+source: 14일차
 ---
 
 # 단일 SO 내 리스트로 관리 (데이터베이스 형태)

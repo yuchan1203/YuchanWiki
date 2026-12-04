@@ -2,7 +2,7 @@
 title: 오브젝트 풀링 (Object Pooling)
 icon: 4️⃣
 notion: 407438ea171f81a0b6b5ec4df9d5ecbc
-source: [14일차](https://app.notion.com/p/3d1438ea171f8051b3bdfa9a1567610c)
+source: 14일차
 ---
 
 # 개요

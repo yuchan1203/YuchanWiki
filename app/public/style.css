@@ -454,3 +454,28 @@ a.autolink:hover { color: var(--link-auto); text-decoration-style: solid; }
 .blk-tools .btn { padding: 1px 8px; font-size: 12.5px; }
 .blk-tools .hint { margin-left: auto; font-size: 12px; color: var(--text-dim); }
 .save-status { font-size: 13px; color: var(--text-dim); margin-right: 8px; align-self: center; }
+
+/* 정리과제 */
+#tasks-nav { margin: 6px 0 4px; }
+.tasks-title { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 2px; font-size: 12.5px; font-weight: 600; color: var(--text-dim); }
+.tasks-title .add-page { visibility: visible; }
+.task-link { display: flex; justify-content: space-between; align-items: center; }
+.task-info { margin: -6px 0 16px; font-size: 13px; color: var(--text-dim); }
+.task-st { margin-left: 8px; white-space: nowrap; }
+.chip { display: inline-block; font-size: 11.5px; line-height: 1.6; padding: 0 7px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); vertical-align: 1px; font-family: inherit; }
+.chip.done { color: #2f8f5b; border-color: transparent; background: transparent; font-weight: 700; }
+.chip.new { color: var(--todo-text); background: var(--todo-bg); border-color: var(--todo-border); }
+.chip.found { color: var(--accent); }
+button.chip { cursor: pointer; }
+button.chip:hover { filter: brightness(0.95); }
+.task-item.st-done > .task-st, .task-item.st-done > p > .task-st { opacity: 0.8; }
+.page-picker { width: 520px; }
+.pp-head { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.pp-head input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 14px; outline: none; }
+.pp-list { overflow-y: auto; max-height: 55vh; padding: 6px; }
+.pp-item { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 6px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; font-size: 14px; }
+.pp-item:hover, .pp-item:focus { background: var(--bg-hover); outline: none; }
+.pp-item small { color: var(--text-dim); white-space: nowrap; }
+.pp-empty, .pp-foot { padding: 8px 14px; font-size: 12.5px; color: var(--text-dim); }
+.pp-foot { border-top: 1px solid var(--border); }
+.task-link { margin-left: 8px; }

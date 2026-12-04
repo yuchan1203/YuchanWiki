@@ -2,7 +2,7 @@
 title: 렌더링 최적화 (컬링·LOD)
 icon: 5️⃣
 notion: 40c438ea171f81b59efee8781f4b052a
-source: [3D 정리과제](https://app.notion.com/p/408438ea171f8040af58fc7c8840f9bc)
+source: [[3D 정리과제]]
 ---
 
 # 컬링 (Culling)

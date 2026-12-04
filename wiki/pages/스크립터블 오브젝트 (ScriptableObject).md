@@ -2,7 +2,7 @@
 title: 스크립터블 오브젝트 (ScriptableObject)
 icon: 2️⃣
 notion: 407438ea171f81f182f6c72e9f72fa37
-source: [14일차](https://app.notion.com/p/3d1438ea171f8051b3bdfa9a1567610c)
+source: 14일차
 ---
 
 # 개요

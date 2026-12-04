@@ -2,7 +2,7 @@
 title: PKI (Public Key Infrastructure)
 icon: 5️⃣
 notion: 407438ea171f81dc9263f3437a5075d1
-source: [8일차](https://app.notion.com/p/d9f438ea171f82a0b53681a8b7bbcec2) (정처기 5과목)
+source: 8일차 (정처기 5과목)
 ---
 
 # 개요

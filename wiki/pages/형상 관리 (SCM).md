@@ -2,7 +2,7 @@
 title: 형상 관리 (SCM)
 icon: 1️⃣
 notion: 407438ea171f81ba911bdefa4d551cdf
-source: [10일차](https://app.notion.com/p/b10438ea171f82a8b17c8144b6b160a7) (정처기 2과목)
+source: 10일차 (정처기 2과목)
 ---
 
 # 개요

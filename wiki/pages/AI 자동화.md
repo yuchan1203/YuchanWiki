@@ -2,7 +2,7 @@
 title: AI 자동화
 icon: 7️⃣
 notion: 407438ea171f8154852af2f3533a8322
-source: [9일차](https://app.notion.com/p/3d1438ea171f80418c2cdde32206e2bc)
+source: 9일차
 ---
 
 # GitHub Actions

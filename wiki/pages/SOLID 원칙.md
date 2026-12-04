@@ -2,7 +2,7 @@
 title: SOLID 원칙
 icon: 3️⃣
 notion: 407438ea171f816687d0d99fbdb070ac
-source: [9일차](https://app.notion.com/p/3d1438ea171f80418c2cdde32206e2bc) · [9일차](https://app.notion.com/p/4e7438ea171f83a9ba6b81c22cb696d3) (정처기 1과목)
+source: 9일차 · 9일차 (정처기 1과목)
 ---
 
 # SRP (단일 책임 원칙)

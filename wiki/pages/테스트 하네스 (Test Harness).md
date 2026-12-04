@@ -2,7 +2,7 @@
 title: 테스트 하네스 (Test Harness)
 icon: 2️⃣
 notion: 407438ea171f8143a1cef0efba160b9a
-source: [5일차](https://app.notion.com/p/ac6438ea171f82c28ee78119038ddc3f) (정처기 2과목)
+source: 5일차 (정처기 2과목)
 ---
 
 # 개요

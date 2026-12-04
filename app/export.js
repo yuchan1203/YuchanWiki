@@ -12,15 +12,22 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'vendor'), { recursive: true });
 
 // 위키 내용을 파일 하나로 묶는다 (/api/wiki 응답과 같은 모양)
-const pages = {};
-for (const f of fs.readdirSync(path.join(WIKI, 'pages'))) {
-  if (f.endsWith('.md')) pages[f.slice(0, -3)] = fs.readFileSync(path.join(WIKI, 'pages', f), 'utf8').replace(/\r\n/g, '\n');
-}
+const readDir = (dir) => {
+  const out = {};
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir)) {
+    if (f.endsWith('.md')) out[f.slice(0, -3)] = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
+  }
+  return out;
+};
+const pages = readDir(path.join(WIKI, 'pages'));
+const tasks = readDir(path.join(WIKI, 'tasks')); // 정리과제
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const data = {
   toc: readJson(path.join(WIKI, 'toc.json'), []),
   links: readJson(path.join(WIKI, 'links.json'), { aliases: {}, exclude: [] }),
   pages,
+  tasks,
   builtAt: new Date().toISOString(),
 };
 fs.writeFileSync(path.join(OUT, 'wiki.json'), JSON.stringify(data), 'utf8');

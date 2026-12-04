@@ -2,7 +2,7 @@
 title: UI
 icon: 3️⃣
 notion: 407438ea171f81d4a7eeec143454e56c
-source: [3D 정리과제](https://app.notion.com/p/408438ea171f8040af58fc7c8840f9bc) · [13일차](https://app.notion.com/p/3d1438ea171f807caba8e6bdf7b4dd7f)
+source: [[3D 정리과제]] · 13일차
 ---
 
 # 인게임 / 아웃게임

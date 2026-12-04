@@ -2,7 +2,7 @@
 title: ERD 구성 요소
 icon: 2️⃣
 notion: 407438ea171f81298baecc67900bd9a9
-source: [1일차](https://app.notion.com/p/39d438ea171f83dea44381b84d544360) (정처기 3과목)
+source: 1일차 (정처기 3과목)
 ---
 
 # ERD (Entity Relationship Diagram)
