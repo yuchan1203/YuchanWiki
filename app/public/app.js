@@ -398,6 +398,7 @@ function parseHash() {
 
 let lastRoute = '';
 async function route() {
+  if (S.blk) commitBlock(); // 페이지에서 고치던 블록은 저장하고 넘어간다
   if (S.editing && S.editing.dirty && location.hash !== S.editing.hash) {
     if (!confirm('저장하지 않은 내용이 있어요. 나갈까요?')) { history.replaceState(null, '', S.editing.hash); return; }
   }
@@ -486,7 +487,7 @@ async function createPage(category, group) {
   const data = await res.json();
   if (!res.ok) return alert(data.error || '만들지 못했어요');
   await loadData();
-  location.hash = '#/edit/' + encodeURIComponent(data.slug);
+  location.hash = pageHref(data.slug);
 }
 
 /* =========================================================
@@ -531,11 +532,12 @@ function showPage(slug, sid, samePageView) {
     wrap.dataset.slug = slug;
     wrap.innerHTML = `<div class="crumbs">${esc(p.category)} › ${esc(p.group)}</div>
       <div class="page-head"><span class="page-icon">${esc(p.meta.icon || '📄')}</span><h1>${esc(p.meta.title)}</h1>
-      <div class="actions"><button class="btn" id="edit-btn" title="편집 (E)">✏️ 편집</button></div></div>`;
+      <div class="actions"><span class="save-status" id="save-status"></span><button class="btn" id="edit-btn" title="마크다운 원본 전체를 편집 (E)">원본 편집</button></div></div>`;
     const body = document.createElement('div');
-    body.className = 'page-body';
-    body.appendChild(renderPageBody(p));
+    body.className = 'page-body' + (STATIC ? '' : ' editable');
+    body.appendChild(renderPageBlocks(p));
     wrap.appendChild(body);
+    if (!STATIC) bindBlockEditing(body, slug);
     if (p.meta.source && !STATIC) {
       const src = document.createElement('div');
       src.className = 'page-source md';
@@ -556,6 +558,393 @@ function showPage(slug, sid, samePageView) {
       box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
     }
   } else if (samePageView) main.scrollTop = 0;
+}
+
+/* =========================================================
+   블록 편집: 페이지 화면에서 문단·목록·표 등을 클릭하면 그 자리에서 고친다
+   ========================================================= */
+const H1_RE = /^#\s+(.+?)\s*#*\s*$/;
+const FENCE_RE = /^\s*(```|~~~)/;
+const BOX_OPEN_RE = /^:::(todo|note|toggle)\b/;
+const LIST_RE = /^\s*([-*+]|\d+\.)\s/;
+
+// 본문을 블록(원본 글자 범위)으로 나눈다. 빈 줄이 블록 경계이고,
+// 코드 블록·::: 상자·목록(빈 줄로 띄운 항목 포함)은 통째로 한 블록이다
+function splitBlocks(body) {
+  const lines = body.split('\n');
+  const starts = [];
+  let off = 0;
+  for (const l of lines) { starts.push(off); off += l.length + 1; }
+  const blocks = [];
+  const push = (a, b, type) => {
+    const start = starts[a];
+    const end = starts[b] + lines[b].length;
+    blocks.push({ start, end, type, text: body.slice(start, end) });
+  };
+  const breaker = (l) => FENCE_RE.test(l) || BOX_OPEN_RE.test(l) || /^#{1,6}\s/.test(l);
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    if (FENCE_RE.test(l)) {
+      let j = i + 1;
+      while (j < lines.length && !FENCE_RE.test(lines[j])) j++;
+      j = Math.min(j, lines.length - 1);
+      push(i, j, 'fence'); i = j + 1; continue;
+    }
+    if (BOX_OPEN_RE.test(l)) {
+      let depth = 1;
+      let fence = false;
+      let j = i + 1;
+      for (; j < lines.length; j++) {
+        if (FENCE_RE.test(lines[j])) fence = !fence;
+        if (fence) continue;
+        if (BOX_OPEN_RE.test(lines[j])) depth++;
+        else if (/^:::[ \t]*$/.test(lines[j]) && --depth === 0) break;
+      }
+      j = Math.min(j, lines.length - 1);
+      push(i, j, 'box'); i = j + 1; continue;
+    }
+    if (H1_RE.test(l)) { push(i, i, 'h1'); i++; continue; }
+    if (/^#{2,6}\s/.test(l)) { push(i, i, 'heading'); i++; continue; }
+    const isList = LIST_RE.test(l);
+    let j = i;
+    for (;;) {
+      if (j + 1 < lines.length && lines[j + 1].trim() && !breaker(lines[j + 1])) { j++; continue; }
+      // 목록은 빈 줄 뒤에 이어지는 항목·들여쓴 줄까지 한 블록으로 본다
+      if (isList && j + 1 < lines.length && !lines[j + 1].trim()) {
+        let k = j + 1;
+        while (k < lines.length && !lines[k].trim()) k++;
+        if (k < lines.length && !FENCE_RE.test(lines[k]) && (LIST_RE.test(lines[k]) || /^\s+\S/.test(lines[k]))) { j = k; continue; }
+      }
+      break;
+    }
+    push(i, j, /^\s*\|/.test(l) ? 'table' : isList ? 'list' : 'para');
+    i = j + 1;
+  }
+  return blocks;
+}
+
+// 페이지 본문을 블록 단위로 그린다. 모양은 renderPageBody 와 같다
+function renderPageBlocks(p) {
+  const blocks = splitBlocks(p.body);
+  p.blocks = blocks;
+  const frag = document.createDocumentFragment();
+  const used = new Set();
+  const ids = new Set();
+  const secs = [];
+  let sec = null;
+  const newSection = (title, hBlock, bi) => {
+    const el = document.createElement('section');
+    el.className = 'wiki-section';
+    let id = title ? sectionId(title) : 'intro';
+    while (ids.has(id)) id += '-';
+    ids.add(id);
+    el.id = id;
+    if (title) {
+      const h = document.createElement('h1');
+      h.innerHTML = md.renderInline(title);
+      h.className = 'blk';
+      h.dataset.b = bi;
+      el.appendChild(h);
+    }
+    const body = document.createElement('div');
+    body.className = 'md' + (title ? ' section-body' : '');
+    el.appendChild(body);
+    frag.appendChild(el);
+    sec = { el, body, id, title, insertAt: hBlock ? hBlock.end : 0, count: 0 };
+    secs.push(sec);
+  };
+  blocks.forEach((b, i) => {
+    if (b.type === 'h1') { newSection(b.text.match(H1_RE)[1].trim(), b, i); return; }
+    if (!sec) newSection('', null, -1);
+    const d = renderMarkdown(b.text);
+    d.classList.add('blk');
+    d.dataset.b = i;
+    sec.body.appendChild(d);
+    sec.count++;
+  });
+  for (const s of secs) {
+    if (s.title && !s.count) {
+      s.body.innerHTML = STATIC
+        ? '<p class="empty-section">아직 내용이 없어요.</p>'
+        : `<p class="empty-section blk-insert" data-insert="${s.insertAt}">아직 내용이 없어요. 클릭해서 쓰기</p>`;
+    }
+    s.body.querySelectorAll('h2, h3, h4').forEach((h) => { h.id = s.id + '--' + plainInline(h.textContent).trim().replace(/\s+/g, '-'); });
+    autolink(s.body, p.slug, s.id, used);
+  }
+  if (!STATIC) {
+    const add = document.createElement('div');
+    add.className = 'blk-insert blk-add';
+    add.dataset.insert = p.body.replace(/\s+$/, '').length;
+    add.textContent = '＋ 여기를 눌러 내용 추가';
+    frag.appendChild(add);
+  }
+  return frag;
+}
+
+// 지금 고치는 블록: { slug, start, end, insert, orig, ta, wrap }
+S.blk = null;
+let pointerDown = false;
+document.addEventListener('mousedown', () => { pointerDown = true; }, true);
+document.addEventListener('mouseup', () => { pointerDown = false; }, true);
+
+function setSaveStatus(msg) { const el = $('#save-status'); if (el) el.textContent = msg; }
+
+async function savePageBody(slug, body) {
+  const p = S.pages[slug];
+  const raw = buildRaw(p.meta, body);
+  S.pages[slug] = parsePage(slug, raw);
+  rebuildIndexes();
+  setSaveStatus('저장 중…');
+  try {
+    const res = await fetch('/api/page/' + encodeURIComponent(slug), {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: raw }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+    setSaveStatus('저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }));
+  } catch (err) {
+    setSaveStatus('저장 실패');
+    alert('저장하지 못했어요: ' + err.message);
+  }
+}
+
+// 고치던 블록을 원본에 반영하고 저장한다.
+// 돌려주는 map(off) 는 바뀌기 전 원본 위치를 바뀐 뒤 위치로 옮겨 준다
+function commitBlock() {
+  const ed = S.blk;
+  if (!ed) return { changed: false, map: (o) => o };
+  S.blk = null;
+  const p = S.pages[ed.slug];
+  const body = p.body;
+  const text = ed.ta.value.replace(/\s+$/, '');
+  let a = ed.start;
+  let b = ed.end;
+  let s;
+  if (ed.insert) {
+    if (!text.trim()) return { changed: false, map: (o) => o };
+    s = (a > 0 ? '\n\n' : '') + text + (a === 0 && body.trim() ? '\n\n' : '');
+  } else if (!text.trim()) {
+    while (a > 0 && body[a - 1] === '\n') a--; // 앞의 빈 줄까지 함께 지운다
+    s = '';
+  } else {
+    if (text === ed.orig.replace(/\s+$/, '')) return { changed: false, map: (o) => o };
+    s = text;
+  }
+  const next = body.slice(0, a) + s + body.slice(b);
+  const delta = s.length - (b - a);
+  savePageBody(ed.slug, next);
+  return { changed: true, map: (o) => (o >= b ? o + delta : o) };
+}
+
+function rerenderPageBody(slug) {
+  const body = $('.page-body');
+  const p = S.pages[slug];
+  if (!body || !p || $('.page-wrap')?.dataset.slug !== slug) return;
+  body.innerHTML = '';
+  body.appendChild(renderPageBlocks(p));
+  hideTip();
+}
+
+// 원본 위치(off)에서 시작하는 블록 번호
+const blockAt = (p, off) => p.blocks.findIndex((b) => b.start === off);
+
+// 클릭한 자리에 가까운 원본 위치를 찾는다 (못 찾으면 끝)
+function caretFromClick(e, text) {
+  const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+  if (!r || r.startContainer.nodeType !== 3) return text.length;
+  const before = r.startContainer.data.slice(0, r.startOffset);
+  for (let n = Math.min(12, before.length); n >= 3; n--) {
+    const snip = before.slice(-n);
+    const i = text.indexOf(snip);
+    if (i >= 0 && text.indexOf(snip, i + 1) < 0) return i + snip.length;
+  }
+  return text.length;
+}
+
+function startBlockEdit(slug, { index = null, insertAt = null, caret = 'end' } = {}) {
+  const root = $('.page-body');
+  const p = S.pages[slug];
+  if (!root || !p) return;
+  let start;
+  let end;
+  let text = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'blk-edit';
+  if (index !== null) {
+    const b = p.blocks[index];
+    const el = root.querySelector(`[data-b="${index}"]`);
+    if (!b || !el) return;
+    ({ start, end, text } = b);
+    el.replaceWith(wrap);
+  } else {
+    start = end = insertAt;
+    // 새 블록은 insertAt 에서 끝나는 블록 바로 뒤에 놓는다
+    const prev = p.blocks.findIndex((b) => b.end === insertAt);
+    const prevEl = prev >= 0 ? root.querySelector(`[data-b="${prev}"]`) : null;
+    const holder = root.querySelector(`.blk-insert[data-insert="${insertAt}"]`);
+    if (holder && holder.classList.contains('empty-section')) holder.replaceWith(wrap);
+    else if (prevEl && prevEl.tagName === 'H1') {
+      const sb = prevEl.nextElementSibling;
+      sb.querySelector('.empty-section')?.remove();
+      sb.prepend(wrap);
+    } else if (prevEl) prevEl.after(wrap);
+    else if (holder) holder.before(wrap);
+    else root.prepend(wrap);
+  }
+  wrap.innerHTML = `<div class="blk-tools">
+      <button class="btn" data-ins="bold" title="굵게 (Ctrl+B)"><b>B</b></button>
+      <button class="btn" data-ins="code" title="인라인 코드 (Ctrl+E)">\`코드\`</button>
+      <button class="btn" data-ins="block" title="코드 블록">코드 블록</button>
+      <button class="btn" data-ins="todo" title="미작성 표시">✏️ 미작성</button>
+      <button class="btn" data-ins="note" title="강조 상자">💡 메모</button>
+      <button class="btn" data-ins="table" title="표 편집기">▦ 표</button>
+      <span class="hint">Enter 두 번: 새 블록 · Esc: 완료 · ↑↓: 위아래 블록</span>
+    </div><textarea spellcheck="false" rows="1"></textarea>`;
+  const ta = wrap.querySelector('textarea');
+  ta.value = text;
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  const markDirty = () => { fit(); };
+  S.blk = { slug, start, end, insert: index === null, orig: text, ta, wrap };
+
+  wrap.querySelectorAll('[data-ins]').forEach((btn) => {
+    btn.addEventListener('mousedown', (e) => e.preventDefault()); // 입력칸 포커스를 잃지 않게
+    btn.addEventListener('click', () => {
+      if (btn.dataset.ins === 'table') openTableEditor(ta, markDirty);
+      else { insertSnippet(ta, btn.dataset.ins); fit(); ta.focus(); }
+    });
+  });
+  ta.addEventListener('input', fit);
+  ta.addEventListener('paste', (e) => {
+    const plain = plainPaste;
+    plainPaste = false;
+    if (!plain && pasteTable(e, ta, markDirty)) return;
+    pasteImage(e, ta, slug, markDirty);
+  });
+  ta.addEventListener('keydown', (e) => blockKeys(e, ta, slug, markDirty));
+  ta.addEventListener('blur', () => {
+    const done = () => {
+      if (S.blk?.ta !== ta) return;
+      if (!document.hasFocus() || $('.modal-back')) return; // 다른 창으로 갔거나 표 편집기를 연 경우
+      if (document.activeElement === ta) return;
+      finishBlockEdit(slug);
+    };
+    // 링크를 누르는 중이면 클릭이 끝난 뒤에 마친다 (먼저 다시 그리면 클릭이 사라진다)
+    if (pointerDown) document.addEventListener('mouseup', () => setTimeout(done, 0), { once: true });
+    else setTimeout(done, 0);
+  });
+  fit();
+  ta.focus();
+  const pos = caret === 'start' ? 0 : caret === 'end' ? ta.value.length : caret;
+  ta.setSelectionRange(pos, pos);
+}
+
+function finishBlockEdit(slug) {
+  const scroll = $('#main').scrollTop;
+  commitBlock();
+  rerenderPageBody(slug);
+  $('#main').scrollTop = scroll;
+}
+
+// 고치던 블록을 마치고 다른 블록(원본 위치 off 기준)을 고치기 시작한다
+function moveBlockEdit(slug, { off = null, insertAfterEnd = null, caret = 'end', prevOf = null }) {
+  const scroll = $('#main').scrollTop;
+  const { map } = commitBlock();
+  rerenderPageBody(slug);
+  $('#main').scrollTop = scroll;
+  const p = S.pages[slug];
+  if (insertAfterEnd !== null) {
+    const at = map(insertAfterEnd);
+    startBlockEdit(slug, { insertAt: p.blocks.some((b) => b.end === at) ? at : p.body.replace(/\s+$/, '').length });
+    return;
+  }
+  let i = off !== null ? blockAt(p, map(off)) : -1;
+  if (prevOf !== null) {
+    const at = map(prevOf);
+    i = -1;
+    p.blocks.forEach((b, k) => { if (b.end <= at) i = k; });
+  }
+  if (i >= 0) startBlockEdit(slug, { index: i, caret });
+}
+
+function blockKeys(e, ta, slug, markDirty) {
+  const ed = S.blk;
+  if (!ed) return;
+  const mod = e.ctrlKey || e.metaKey;
+  const { selectionStart: s, selectionEnd: end, value } = ta;
+  if (e.key === 'Escape' || (mod && e.key.toLowerCase() === 's') || (mod && e.key === 'Enter')) {
+    e.preventDefault();
+    finishBlockEdit(slug);
+    return;
+  }
+  const p = S.pages[slug];
+  const inCode = /^\s*(```|~~~|:::)/.test(value);
+  // 끝에서 빈 줄에 Enter → 이 블록을 마치고 아래에 새 블록
+  if (e.key === 'Enter' && !e.shiftKey && !mod && !e.isComposing && s === end && s === value.length && !inCode && /\n[ \t]*$/.test(value) && value.trim()) {
+    e.preventDefault();
+    ta.value = value.replace(/\s+$/, '');
+    const endOff = ed.insert ? null : ed.end;
+    if (ed.insert) {
+      // 새로 쓰던 블록: 저장한 뒤 그 블록 끝 뒤에 또 새 블록
+      const at = ed.start;
+      const add = (at > 0 ? 2 : 0) + ta.value.length;
+      commitBlock();
+      rerenderPageBody(slug);
+      startBlockEdit(slug, { insertAt: at + add });
+      return;
+    }
+    moveBlockEdit(slug, { insertAfterEnd: endOff });
+    return;
+  }
+  // 빈 블록에서 Backspace → 블록을 지우고 위 블록으로
+  if (e.key === 'Backspace' && !value && !mod) {
+    e.preventDefault();
+    moveBlockEdit(slug, { prevOf: ed.start, caret: 'end' });
+    return;
+  }
+  if (!mod && !e.shiftKey && !e.altKey && s === end) {
+    if (e.key === 'ArrowUp' && !value.slice(0, s).includes('\n')) {
+      e.preventDefault();
+      moveBlockEdit(slug, { prevOf: ed.start, caret: 'end' });
+      return;
+    }
+    if (e.key === 'ArrowDown' && !value.slice(s).includes('\n')) {
+      const nextBlock = p.blocks.find((b) => b.start >= ed.end && !(ed.insert && b.start === ed.start));
+      if (nextBlock) { e.preventDefault(); moveBlockEdit(slug, { off: nextBlock.start, caret: 'start' }); }
+      return;
+    }
+  }
+  editorKeys(e, ta, markDirty);
+}
+
+function bindBlockEditing(root, slug) {
+  // 다른 블록을 누르면 지금 블록을 마치고 그 블록을 고친다
+  root.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || e.target.closest('.blk-edit, a, summary, button, input, textarea')) return;
+    const blk = e.target.closest('[data-b], .blk-insert');
+    if (!blk || !S.blk) return;
+    e.preventDefault();
+    const p = S.pages[slug];
+    if (blk.dataset.insert !== undefined) {
+      const at = +blk.dataset.insert;
+      const { map } = commitBlock();
+      rerenderPageBody(slug);
+      startBlockEdit(slug, { insertAt: map(at) });
+      return;
+    }
+    const b = p.blocks[+blk.dataset.b];
+    moveBlockEdit(slug, { off: b.start, caret: caretFromClick(e, b.text) });
+  });
+  root.addEventListener('click', (e) => {
+    if (S.blk || e.button !== 0) return;
+    if (e.target.closest('a, summary, button, input, textarea, .blk-edit')) return;
+    if (String(window.getSelection())) return; // 글자를 드래그해 고른 경우
+    const blk = e.target.closest('[data-b], .blk-insert');
+    if (!blk) return;
+    if (blk.dataset.insert !== undefined) { startBlockEdit(slug, { insertAt: +blk.dataset.insert }); return; }
+    const i = +blk.dataset.b;
+    startBlockEdit(slug, { index: i, caret: caretFromClick(e, S.pages[slug].blocks[i].text) });
+  });
 }
 
 /* 자동 링크 미리보기 */
@@ -797,7 +1186,7 @@ function showEditor(slug) {
       <button class="btn" data-ins="block" title="코드 블록">코드 블록</button>
       <button class="btn" data-ins="todo" title="미작성 표시">✏️ 미작성 블록</button>
       <button class="btn" data-ins="note" title="강조 상자">💡 메모 상자</button>
-      <button class="btn" data-ins="table" title="표">표</button>
+      <button class="btn" data-ins="table" title="표 편집기 (커서가 표 안에 있으면 그 표를 고친다)">▦ 표</button>
       <span class="status" style="margin-left:auto;align-self:center">이미지는 복사한 뒤 Ctrl+V 로 붙여넣기</span>
     </div>
     <div class="editor-panes">
@@ -817,9 +1206,17 @@ function showEditor(slug) {
     S.editing.dirty = false;
     location.hash = pageHref(slug);
   });
-  document.querySelectorAll('.tool-row [data-ins]').forEach((b) => b.addEventListener('click', () => { insertSnippet(ta, b.dataset.ins); markDirty(); ta.focus(); }));
+  document.querySelectorAll('.tool-row [data-ins]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.ins === 'table') { openTableEditor(ta, markDirty); return; }
+    insertSnippet(ta, b.dataset.ins); markDirty(); ta.focus();
+  }));
   ta.addEventListener('keydown', (e) => editorKeys(e, ta, markDirty));
-  ta.addEventListener('paste', (e) => pasteImage(e, ta, slug, markDirty));
+  ta.addEventListener('paste', (e) => {
+    const plain = plainPaste;
+    plainPaste = false;
+    if (!plain && pasteTable(e, ta, markDirty)) return;
+    pasteImage(e, ta, slug, markDirty);
+  });
   renderPreview();
   ta.focus();
   ta.setSelectionRange(0, 0);
@@ -881,6 +1278,7 @@ function insertSnippet(ta, kind) {
 
 function editorKeys(e, ta, markDirty) {
   const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.shiftKey && e.key.toLowerCase() === 'v') { plainPaste = true; return; }
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveEditor(false); return; }
   if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); insertSnippet(ta, 'bold'); markDirty(); return; }
   if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); insertSnippet(ta, 'code'); markDirty(); return; }
@@ -922,13 +1320,276 @@ async function pasteImage(e, ta, slug, markDirty) {
   e.preventDefault();
   const file = item.getAsFile();
   const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
-  $('#ed-status').textContent = '이미지 올리는 중…';
+  const st = $('#ed-status') || $('#save-status');
+  if (st) st.textContent = '이미지 올리는 중…';
   const res = await fetch(`/api/image?page=${encodeURIComponent(slug)}&ext=${ext}`, { method: 'POST', body: file });
   const data = await res.json();
   if (!res.ok) { alert('이미지를 저장하지 못했어요'); return; }
+  if (st) st.textContent = '';
   const s = ta.selectionStart;
   ta.setRangeText(`![](${data.path})`, s, ta.selectionEnd, 'end');
   markDirty();
+}
+
+/* ---------- 표: 붙여넣기 변환과 격자 편집기 ---------- */
+let plainPaste = false; // Ctrl+Shift+V 는 표로 바꾸지 않고 글자 그대로 붙여넣는다
+
+// 되돌리기(Ctrl+Z)가 되도록 브라우저 입력으로 글자를 바꾼다
+function replaceText(ta, text, s, e) {
+  ta.focus();
+  ta.setSelectionRange(s, e);
+  if (!document.execCommand('insertText', false, text)) ta.setRangeText(text, s, e, 'end');
+}
+
+// 표 앞뒤에 빈 줄이 하나씩 오도록 맞춘다
+function padBlock(value, s, e, text) {
+  const before = value.slice(0, s);
+  const after = value.slice(e);
+  const pre = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+  const post = after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : after ? '\n\n' : '\n';
+  return pre + text + post;
+}
+
+// CSV(쉼표)·TSV(탭) 글자를 행·열로 나눈다. 따옴표로 감싼 칸 안의 쉼표·줄바꿈·"" 를 처리한다
+function parseDelimited(text, sep) {
+  const rows = [[]];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"' && cell === '') quoted = true;
+    else if (c === sep) { rows[rows.length - 1].push(cell); cell = ''; }
+    else if (c === '\n') { rows[rows.length - 1].push(cell); cell = ''; rows.push([]); }
+    else if (c !== '\r') cell += c;
+  }
+  rows[rows.length - 1].push(cell);
+  while (rows.length && rows[rows.length - 1].every((x) => !x.trim())) rows.pop();
+  return rows;
+}
+
+// HTML 표의 칸 하나를 마크다운 글자로 (코드·굵게·줄바꿈 유지)
+function cellToMd(td) {
+  const walk = (n) => {
+    if (n.nodeType === 3) return n.nodeValue.replace(/\s+/g, ' ');
+    if (n.nodeType !== 1) return '';
+    const tag = n.tagName;
+    if (tag === 'BR') return '\n';
+    if (tag === 'CODE') return n.textContent ? '`' + n.textContent + '`' : '';
+    let inner = [...n.childNodes].map(walk).join('');
+    if ((tag === 'B' || tag === 'STRONG') && inner.trim()) inner = `**${inner.trim()}**`;
+    if (/^(P|DIV|LI|UL|OL)$/.test(tag)) inner = '\n' + inner + '\n';
+    return inner;
+  };
+  return [...td.childNodes].map(walk).join('').replace(/ *\n */g, '\n').replace(/\n+/g, '\n').trim();
+}
+
+// 클립보드에 표가 있으면 행·열 배열을, 없으면 null 을 돌려준다
+// loose: 한 줄짜리 탭 구분 글자도 표로 본다 (격자 편집기 칸에 붙여넣을 때)
+function clipboardTable(dt, loose = false) {
+  if (!dt) return null;
+  const html = dt.getData('text/html');
+  if (/<table/i.test(html)) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const table = doc.querySelector('table');
+    const rest = doc.body.cloneNode(true);
+    rest.querySelectorAll('table').forEach((t) => t.remove());
+    // 표 말고 다른 글도 함께 복사했으면 표로 바꾸지 않는다
+    if (table && !rest.textContent.trim()) {
+      const rows = [...table.rows].map((tr) => [...tr.cells].map(cellToMd)).filter((r) => r.length);
+      if (rows.length && (rows.length > 1 || rows[0].length > 1)) return rows;
+    }
+  }
+  const text = dt.getData('text/plain').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  const first = text.split('\n')[0];
+  if (/^\s*\|/.test(first)) return null; // 이미 마크다운 표
+  for (const sep of ['\t', ',']) {
+    if (!first.includes(sep)) continue;
+    if (sep === ',' && /[;{]\s*$/m.test(text)) continue; // 코드 줄은 CSV 로 보지 않는다
+    const rows = parseDelimited(text, sep);
+    const n = rows[0]?.length || 0;
+    const minRows = loose && sep === '\t' ? 1 : 2;
+    if (rows.length >= minRows && n >= 2 && rows.every((r) => r.length === n)) return rows;
+  }
+  return null;
+}
+
+const mdCell = (s) => String(s ?? '').trim().replace(/\n/g, '<br>').replace(/\\?\|/g, '\\|');
+
+function toMdTable(rows, header = true, aligns = [], indent = '') {
+  const n = Math.max(1, ...rows.map((r) => r.length));
+  const fix = (r) => Array.from({ length: n }, (_, i) => mdCell(r[i]));
+  const line = (cells) => indent + '| ' + cells.join(' | ') + ' |';
+  const head = header ? fix(rows[0] || []) : Array(n).fill('');
+  const body = (header ? rows.slice(1) : rows).map(fix);
+  const sep = Array.from({ length: n }, (_, i) => aligns[i] || '---');
+  return [line(head), line(sep), ...body.map(line)].join('\n');
+}
+
+function splitRow(line) {
+  let s = line.trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  return s.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, '\n'));
+}
+
+// 커서가 있는 마크다운 표를 찾는다
+function tableAt(value, pos) {
+  const lines = value.split('\n');
+  const idx = value.slice(0, pos).split('\n').length - 1;
+  const isRow = (l) => /^\s*\|/.test(l || '');
+  if (!isRow(lines[idx])) return null;
+  let a = idx;
+  let b = idx;
+  while (a > 0 && isRow(lines[a - 1])) a--;
+  while (b < lines.length - 1 && isRow(lines[b + 1])) b++;
+  const block = lines.slice(a, b + 1);
+  const start = lines.slice(0, a).reduce((n, l) => n + l.length + 1, 0);
+  const hasSep = block.length >= 2 && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(block[1]);
+  // 구분 줄(| --- |)이 빠진 표는 첫 줄을 제목 줄로 보고, 적용할 때 구분 줄을 넣는다
+  const aligns = hasSep ? splitRow(block[1]).map((c) => (c.startsWith(':') ? ':' : '') + '---' + (c.endsWith(':') ? ':' : '')) : [];
+  let rows = (hasSep ? [block[0], ...block.slice(2)] : block).map(splitRow);
+  const header = rows[0].some((c) => c);
+  if (!header) rows = rows.slice(1);
+  return { start, end: start + block.join('\n').length, rows, header, aligns, indent: block[0].match(/^\s*/)[0] };
+}
+
+function pasteTable(e, ta, markDirty) {
+  const rows = clipboardTable(e.clipboardData);
+  if (!rows) return false;
+  e.preventDefault();
+  const s = ta.selectionStart;
+  const raw = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+  // 원래 글자를 먼저 넣고 그것을 표로 바꾼다. Ctrl+Z 한 번이면 원래 글자로 돌아간다
+  let end = ta.selectionEnd;
+  if (raw) { replaceText(ta, raw, s, end); end = s + raw.length; }
+  replaceText(ta, padBlock(ta.value, s, end, toMdTable(rows)), s, end);
+  markDirty();
+  toast('표로 바꿔 붙여넣었어요 · Ctrl+Z 를 누르면 원래 글자로');
+  return true;
+}
+
+// 글자 폭 (한글·한자 등은 2칸)
+const textWidth = (s) => Math.max(0, ...String(s).split('\n').map((l) => [...l].reduce((n, ch) => n + (/[ᄀ-ᇿ⺀-鿿가-힣豈-﫿＀-￯]/.test(ch) ? 2 : 1), 0)));
+
+function openTableEditor(ta, markDirty) {
+  const found = tableAt(ta.value, ta.selectionStart);
+  let rows = found && found.rows.length ? found.rows.map((r) => [...r]) : [['', '', ''], ['', '', ''], ['', '', '']];
+  const aligns = found ? [...found.aligns] : [];
+  let cur = { r: 0, c: 0 };
+  const width = () => Math.max(1, ...rows.map((r) => r.length));
+  const normalize = () => { const n = width(); rows = rows.map((r) => Array.from({ length: n }, (_, i) => r[i] ?? '')); };
+  normalize();
+
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="modal table-editor" role="dialog" aria-label="표 편집">
+    <div class="te-bar">
+      <b>${found ? '표 고치기' : '새 표'}</b>
+      <button class="btn" data-a="row-add" title="지금 줄 아래에 줄 추가">+ 줄</button>
+      <button class="btn" data-a="col-add" title="지금 칸 오른쪽에 칸 추가">+ 칸</button>
+      <button class="btn" data-a="row-del" title="지금 줄 지우기">− 줄</button>
+      <button class="btn" data-a="col-del" title="지금 칸(열) 지우기">− 칸</button>
+      <button class="btn" data-a="row-up" title="지금 줄을 위로 (Alt+↑)">↑</button>
+      <button class="btn" data-a="row-down" title="지금 줄을 아래로 (Alt+↓)">↓</button>
+      <label><input type="checkbox" id="te-header"> 첫 줄은 제목 줄</label>
+      <span class="spacer"></span>
+      <button class="btn" data-a="cancel">취소</button>
+      <button class="btn primary" data-a="ok">적용 (Ctrl+Enter)</button>
+    </div>
+    <div class="te-help">Tab 다음 칸 · Enter 아래 칸 · Shift+Enter 칸 안에서 줄바꿈 · 제미나이·엑셀 표를 칸에 붙여넣으면 그 자리부터 채워져요</div>
+    <div class="te-scroll"><table class="te-grid"></table></div>
+  </div>`;
+  document.body.appendChild(back);
+  const grid = back.querySelector('.te-grid');
+  const headBox = back.querySelector('#te-header');
+  headBox.checked = found ? found.header : true;
+
+  const sync = () => grid.querySelectorAll('textarea').forEach((t) => { rows[+t.dataset.r][+t.dataset.c] = t.value; });
+  const fit = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  const draw = () => {
+    normalize();
+    const n = width();
+    const cols = Array.from({ length: n }, (_, c) => Math.min(380, Math.max(90, Math.max(...rows.map((r) => textWidth(r[c]))) * 7.6 + 22)));
+    grid.innerHTML = `<colgroup>${cols.map((w) => `<col style="width:${w}px">`).join('')}</colgroup>` + rows.map((r, ri) =>
+      `<tr class="${ri === 0 && headBox.checked ? 'te-head' : ''}">${r.map((v, ci) => `<td><textarea rows="1" data-r="${ri}" data-c="${ci}">${esc(v)}</textarea></td>`).join('')}</tr>`).join('');
+    grid.querySelectorAll('textarea').forEach(fit);
+    focusCell();
+  };
+  const focusCell = () => {
+    cur.r = Math.max(0, Math.min(cur.r, rows.length - 1));
+    cur.c = Math.max(0, Math.min(cur.c, width() - 1));
+    const t = grid.querySelector(`textarea[data-r="${cur.r}"][data-c="${cur.c}"]`);
+    if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  };
+  const act = (a) => {
+    sync();
+    const n = width();
+    if (a === 'row-add') { rows.splice(cur.r + 1, 0, Array(n).fill('')); cur.r++; }
+    if (a === 'col-add') { rows.forEach((r) => r.splice(cur.c + 1, 0, '')); aligns.splice(cur.c + 1, 0, '---'); cur.c++; }
+    if (a === 'row-del' && rows.length > 1) rows.splice(cur.r, 1);
+    if (a === 'col-del' && n > 1) { rows.forEach((r) => r.splice(cur.c, 1)); aligns.splice(cur.c, 1); }
+    if (a === 'row-up' && cur.r > 0) { [rows[cur.r - 1], rows[cur.r]] = [rows[cur.r], rows[cur.r - 1]]; cur.r--; }
+    if (a === 'row-down' && cur.r < rows.length - 1) { [rows[cur.r + 1], rows[cur.r]] = [rows[cur.r], rows[cur.r + 1]]; cur.r++; }
+    if (a === 'cancel') return close();
+    if (a === 'ok') return apply();
+    draw();
+  };
+  const here = (t) => { if (t && t.dataset && t.dataset.r !== undefined) cur = { r: +t.dataset.r, c: +t.dataset.c }; };
+  const close = () => { back.remove(); ta.focus(); };
+  const apply = () => {
+    sync();
+    // 끝에 남은 빈 줄은 버린다
+    while (rows.length > (headBox.checked ? 2 : 1) && rows[rows.length - 1].every((v) => !v.trim())) rows.pop();
+    const md = toMdTable(rows, headBox.checked, aligns, found ? found.indent : '');
+    back.remove();
+    if (found) replaceText(ta, md, found.start, found.end);
+    else replaceText(ta, padBlock(ta.value, ta.selectionStart, ta.selectionEnd, md), ta.selectionStart, ta.selectionEnd);
+    markDirty();
+  };
+
+  back.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => act(b.dataset.a)));
+  headBox.addEventListener('change', () => { sync(); draw(); });
+  back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+  grid.addEventListener('focusin', (e) => here(e.target));
+  grid.addEventListener('input', (e) => fit(e.target));
+  grid.addEventListener('paste', (e) => {
+    const data = clipboardTable(e.clipboardData, true);
+    if (!data) return;
+    e.preventDefault();
+    here(e.target);
+    sync();
+    data.forEach((r, i) => {
+      while (rows.length <= cur.r + i) rows.push([]);
+      r.forEach((v, j) => { rows[cur.r + i][cur.c + j] = v; });
+    });
+    draw();
+  });
+  back.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); apply(); return; }
+    if (!t.dataset || t.dataset.r === undefined) return;
+    here(t);
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); act(e.key === 'ArrowUp' ? 'row-up' : 'row-down'); return; }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const n = width();
+      let i = cur.r * n + cur.c + (e.shiftKey ? -1 : 1);
+      if (i < 0) return;
+      if (i >= rows.length * n) { sync(); rows.push(Array(n).fill('')); draw(); }
+      cur = { r: Math.floor(i / n), c: i % n };
+      focusCell();
+    } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      if (cur.r === rows.length - 1) { sync(); rows.push(Array(width()).fill('')); cur.r++; draw(); }
+      else { cur.r++; focusCell(); }
+    }
+  });
+  draw();
 }
 
 /* =========================================================
@@ -973,6 +1634,7 @@ function bindGlobal() {
   });
   window.addEventListener('beforeunload', (e) => {
     if (S.editing && S.editing.dirty) { e.preventDefault(); e.returnValue = ''; }
+    if (S.blk && S.blk.ta.value.replace(/\s+$/, '') !== S.blk.orig.replace(/\s+$/, '')) { e.preventDefault(); e.returnValue = ''; }
   });
   window.addEventListener('hashchange', route);
 
@@ -980,7 +1642,7 @@ function bindGlobal() {
   if (STATIC) return;
   const ev = new EventSource('/api/events');
   ev.onmessage = async () => {
-    if (S.editing) { toast('파일이 밖에서 바뀌었어요. 편집을 마친 뒤 새로고침하세요.'); return; }
+    if (S.editing || S.blk) { toast('파일이 밖에서 바뀌었어요. 편집을 마친 뒤 새로고침하세요.'); return; }
     const scroll = $('#main').scrollTop;
     await loadData();
     lastRoute = '';

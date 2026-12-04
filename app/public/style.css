@@ -411,3 +411,46 @@ a.autolink:hover { color: var(--link-auto); text-decoration-style: solid; }
 
 /* 읽기 전용 사이트 */
 .readonly #edit-btn, .readonly .add-page { display: none; }
+
+/* 표 편집기 */
+.modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); display: flex; flex-direction: column; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); }
+.table-editor { min-width: 560px; }
+.te-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.te-bar b { margin-right: 6px; }
+.te-bar .btn { padding: 2px 10px; font-size: 13px; }
+.te-bar .spacer { flex: 1; }
+.te-bar label { display: flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 13px; color: var(--text-dim); }
+.te-help { padding: 6px 14px; font-size: 12.5px; color: var(--text-dim); }
+.te-scroll { overflow: auto; padding: 4px 14px 16px; }
+.te-grid { border-collapse: collapse; table-layout: fixed; }
+.te-grid td { border: 1px solid var(--border); padding: 0; vertical-align: top; }
+.te-grid td:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.te-grid tr.te-head td { background: var(--bg-side); }
+.te-grid tr.te-head textarea { font-weight: 600; }
+.te-grid textarea {
+  display: block; width: 100%; box-sizing: border-box; border: none; resize: none; overflow: hidden;
+  padding: 6px 8px; background: transparent; color: var(--text); outline: none;
+  font: 13.5px/1.5 "D2Coding", Consolas, "Malgun Gothic", monospace;
+}
+
+/* 블록 편집 (페이지 화면에서 바로 고치기) */
+.section-body > .blk:first-child > :first-child { margin-top: 0; }
+.section-body > .blk:last-child > :last-child { margin-bottom: 0; }
+.page-body.editable .blk { cursor: text; border-radius: 4px; transition: background 0.12s; }
+.page-body.editable div.blk:hover { background: var(--bg-hover); box-shadow: 0 0 0 4px var(--bg-hover); }
+.page-body.editable .wiki-section > h1.blk:hover { filter: brightness(0.97); }
+.blk-insert { cursor: text; }
+.blk-add { margin: 8px 0 40px; padding: 8px 10px; color: var(--text-dim); font-size: 14px; border-radius: 6px; opacity: 0.55; }
+.blk-add:hover { opacity: 1; background: var(--bg-hover); }
+.blk-edit { margin: 6px -6px; }
+.blk-edit textarea {
+  display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden;
+  padding: 8px 10px; border: 1px solid var(--accent); border-radius: 6px; outline: none;
+  background: var(--bg); color: var(--text);
+  font: 14.5px/1.7 "D2Coding", Consolas, "Malgun Gothic", monospace; tab-size: 2;
+}
+.blk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
+.blk-tools .btn { padding: 1px 8px; font-size: 12.5px; }
+.blk-tools .hint { margin-left: auto; font-size: 12px; color: var(--text-dim); }
+.save-status { font-size: 13px; color: var(--text-dim); margin-right: 8px; align-self: center; }
