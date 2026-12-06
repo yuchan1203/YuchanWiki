@@ -183,6 +183,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/vendor/markdown-it.min.js') {
       return serveFile(res, path.join(ROOT, 'node_modules', 'markdown-it', 'dist'), 'markdown-it.min.js');
     }
+    if (p === '/vendor/highlight.min.js') {
+      return serveFile(res, path.join(ROOT, 'node_modules', '@highlightjs', 'cdn-assets'), 'highlight.min.js');
+    }
     if (p === '/' || p === '/index.html') return serveFile(res, PUBLIC, 'index.html');
     return serveFile(res, PUBLIC, p.slice(1));
   } catch (e) {

@@ -1,7 +1,39 @@
 /* 유찬위키 클라이언트 */
 'use strict';
 
-const md = window.markdownit({ html: true, linkify: true, breaks: true, typographer: false });
+// 코드 블록 색칠: 언어가 적혀 있고 highlight.js 가 아는 언어일 때만 색을 입힌다
+const md = window.markdownit({
+  html: true, linkify: true, breaks: true, typographer: false,
+  highlight(str, lang) {
+    if (window.hljs && lang && hljs.getLanguage(lang)) {
+      try { return hljs.highlight(str, { language: lang, ignoreIllegals: true }).value; } catch { /* 색 없이 보여 준다 */ }
+    }
+    return '';
+  },
+});
+// 들여쓰기로 만든 코드(``` 없음)는 언어를 고를 수 없으므로 표시해 둔다
+md.renderer.rules.code_block = (tokens, i) => `<pre class="indented"><code>${md.utils.escapeHtml(tokens[i].content)}</code></pre>\n`;
+
+// 코드 블록 위 드롭다운 목록. token 이 마크다운 ``` 뒤에 적히는 글자다
+const CODE_LANGS = [
+  { label: '일반 텍스트', token: '', alias: ['', 'text', 'txt', 'plaintext'] },
+  { label: 'C#', token: 'cs', alias: ['cs', 'csharp', 'c#'] },
+  { label: 'C', token: 'c', alias: ['c', 'h'] },
+  { label: 'C++', token: 'cpp', alias: ['cpp', 'c++', 'cc', 'hpp'] },
+  { label: 'Python', token: 'py', alias: ['py', 'python'] },
+  { label: 'JavaScript', token: 'javascript', alias: ['javascript', 'js', 'jsx'] },
+  { label: 'TypeScript', token: 'ts', alias: ['ts', 'typescript', 'tsx'] },
+  { label: 'Java', token: 'java', alias: ['java'] },
+  { label: 'JSON', token: 'json', alias: ['json'] },
+  { label: 'YAML', token: 'yaml', alias: ['yaml', 'yml'] },
+  { label: 'HTML', token: 'html', alias: ['html', 'htm'] },
+  { label: 'XML', token: 'xml', alias: ['xml'] },
+  { label: 'CSS', token: 'css', alias: ['css'] },
+  { label: 'SQL', token: 'sql', alias: ['sql'] },
+  { label: 'Bash', token: 'bash', alias: ['bash', 'sh', 'shell', 'zsh'] },
+  { label: 'Markdown', token: 'md', alias: ['md', 'markdown'] },
+];
+const codeLangIndex = (tok) => CODE_LANGS.findIndex((l) => l.alias.includes(String(tok || '').toLowerCase()));
 
 const S = {
   toc: [],
@@ -529,10 +561,53 @@ function preprocess(src) {
   return out.join('\n');
 }
 
-function renderMarkdown(text) {
+// 코드 블록 위에 언어 이름(편집 가능한 화면에서는 드롭다운)을 붙인다
+function decorateCode(root, editable) {
+  root.querySelectorAll('pre:not(.indented)').forEach((pre) => {
+    const tok = (pre.querySelector('code')?.className.match(/language-(\S+)/) || [])[1] || '';
+    const i = codeLangIndex(tok);
+    const wrap = document.createElement('div');
+    wrap.className = 'code-block';
+    const head = document.createElement('div');
+    head.className = 'code-head';
+    if (editable) {
+      const sel = document.createElement('select');
+      sel.className = 'code-lang';
+      sel.title = '코드 언어 선택';
+      CODE_LANGS.forEach((l) => sel.add(new Option(l.label, l.token)));
+      if (i < 0) sel.add(new Option(tok, tok)); // 목록에 없는 언어는 그대로 보여 준다
+      sel.value = i < 0 ? tok : CODE_LANGS[i].token;
+      head.appendChild(sel);
+    } else {
+      const span = document.createElement('span');
+      span.className = 'code-lang';
+      span.textContent = i < 0 ? tok : CODE_LANGS[i].label;
+      head.appendChild(span);
+    }
+    pre.replaceWith(wrap);
+    wrap.append(head, pre);
+  });
+}
+
+// n 번째 코드 블록의 언어를 바꾼 마크다운 글을 돌려준다
+function setFenceLang(text, n, lang) {
+  const lines = text.split('\n');
+  let inFence = false;
+  let k = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(\s*(?:```+|~~~+))(.*)$/);
+    if (!m) continue;
+    if (!inFence && ++k === n) { lines[i] = m[1] + lang; break; }
+    inFence = !inFence;
+  }
+  return lines.join('\n');
+}
+
+function renderMarkdown(text, { editable = false } = {}) {
   const div = document.createElement('div');
   div.className = 'md';
   div.innerHTML = md.render(preprocess(text));
+  decorateCode(div, editable);
   div.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
   div.querySelectorAll('a[href^="#/t/"]').forEach((a) => a.classList.add('wikilink', 'tasklink'));
   div.querySelectorAll('a[href^="#/p/"]').forEach((a) => {
@@ -880,7 +955,7 @@ function renderPageBlocks(p) {
   blocks.forEach((b, i) => {
     if (b.type === 'h1') { newSection(b.text.match(H1_RE)[1].trim(), b, i); return; }
     if (!sec) newSection('', null, -1);
-    const d = renderMarkdown(b.text);
+    const d = renderMarkdown(b.text, { editable: !STATIC });
     d.classList.add('blk');
     d.dataset.b = i;
     sec.body.appendChild(d);
@@ -1052,6 +1127,7 @@ function startBlockEdit(slug, { index = null, insertAt = null, caret = 'end' } =
       if (S.blk?.ta !== ta) return;
       if (!document.hasFocus() || $('.modal-back')) return; // 다른 창으로 갔거나 표 편집기를 연 경우
       if (document.activeElement === ta) return;
+      if (document.activeElement?.closest('.code-head')) return; // 언어 드롭다운을 누른 경우
       finishBlockEdit(slug);
     };
     // 링크를 누르는 중이면 클릭이 끝난 뒤에 마친다 (먼저 다시 그리면 클릭이 사라진다)
@@ -1145,7 +1221,7 @@ function blockKeys(e, ta, slug, markDirty) {
 function bindBlockEditing(root, slug) {
   // 다른 블록을 누르면 지금 블록을 마치고 그 블록을 고친다
   root.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || e.target.closest('.blk-edit, a, summary, button, input, textarea')) return;
+    if (e.button !== 0 || e.target.closest('.blk-edit, a, summary, button, input, textarea, select, .code-head')) return;
     const blk = e.target.closest('[data-b], .blk-insert');
     if (!blk || !S.blk) return;
     e.preventDefault();
@@ -1162,13 +1238,34 @@ function bindBlockEditing(root, slug) {
   });
   root.addEventListener('click', (e) => {
     if (S.blk || e.button !== 0) return;
-    if (e.target.closest('a, summary, button, input, textarea, .blk-edit')) return;
+    if (e.target.closest('a, summary, button, input, textarea, select, .code-head, .blk-edit')) return;
     if (String(window.getSelection())) return; // 글자를 드래그해 고른 경우
     const blk = e.target.closest('[data-b], .blk-insert');
     if (!blk) return;
     if (blk.dataset.insert !== undefined) { startBlockEdit(slug, { insertAt: +blk.dataset.insert }); return; }
     const i = +blk.dataset.b;
     startBlockEdit(slug, { index: i, caret: caretFromClick(e, docOf(slug).blocks[i].text) });
+  });
+  // 코드 블록 위 드롭다운으로 언어를 바꾸면 ``` 뒤의 글자를 고쳐 저장한다
+  root.addEventListener('change', (e) => {
+    const sel = e.target.closest('select.code-lang');
+    const blkEl = sel && sel.closest('[data-b]');
+    if (!blkEl) return;
+    const n = [...blkEl.querySelectorAll('.code-block')].indexOf(sel.closest('.code-block'));
+    const { start, end, text } = docOf(slug).blocks[+blkEl.dataset.b];
+    const next = setFenceLang(text, n, sel.value);
+    if (n < 0 || next === text) return;
+    const { map } = commitBlock(); // 다른 블록을 고치던 중이면 먼저 저장 (글자 위치가 밀릴 수 있다)
+    const body = docOf(slug).body;
+    const scroll = $('#main').scrollTop;
+    savePageBody(slug, body.slice(0, map(start)) + next + body.slice(map(end)));
+    rerenderPageBody(slug);
+    $('#main').scrollTop = scroll;
+  });
+  // 드롭다운을 열었다가 아무것도 고르지 않고 닫으면, 고치던 블록을 마친다
+  root.addEventListener('focusout', (e) => {
+    if (!e.target.closest('select.code-lang')) return;
+    setTimeout(() => { if (S.blk && !document.activeElement?.closest('.code-head')) finishBlockEdit(slug); }, 0);
   });
 }
 
