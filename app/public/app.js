@@ -681,6 +681,8 @@ async function route() {
   const { parts, q } = parseHash();
   const main = $('#main');
   hideTip();
+  // 원본 편집 화면에서는 목차 사이드바를 숨겨 글 쓸 자리를 넓힌다
+  document.body.classList.toggle('editing', parts[0] === 'edit' && !!parts[1] && !STATIC);
   const prevRoute = lastRoute;
   lastRoute = parts[0] || '';
   if (parts[0] === 'p' && parts[1]) showPage(parts[1], parts[2], prevRoute === 'p');
@@ -1509,7 +1511,10 @@ function showEditor(slug) {
       <button class="btn" data-ins="todo" title="미작성 표시">✏️ 미작성 블록</button>
       <button class="btn" data-ins="note" title="강조 상자">💡 메모 상자</button>
       <button class="btn" data-ins="table" title="표 편집기 (커서가 표 안에 있으면 그 표를 고친다)">▦ 표</button>
-      <span class="status" style="margin-left:auto;align-self:center">이미지는 복사한 뒤 Ctrl+V 로 붙여넣기</span>
+      <span class="help-wrap">
+        <button class="btn help-btn" id="ed-help" title="도움말" aria-label="도움말">?</button>
+        <div class="help-pop" id="ed-help-pop" hidden>이미지는 복사한 뒤 Ctrl+V 로 붙여넣기</div>
+      </span>
     </div>
     <div class="editor-panes">
       <textarea id="ed-text" spellcheck="false"></textarea>
@@ -1527,6 +1532,13 @@ function showEditor(slug) {
     if (S.editing.dirty && !confirm('저장하지 않은 내용을 버릴까요?')) return;
     S.editing.dirty = false;
     location.hash = pageHref(slug);
+  });
+  // (?) 버튼: 누르면 도움말을 보이고, 다른 곳을 누르면 닫는다
+  const helpPop = $('#ed-help-pop');
+  $('#ed-help').addEventListener('click', (e) => { e.stopPropagation(); helpPop.hidden = !helpPop.hidden; });
+  document.addEventListener('click', function close(e) {
+    if (!helpPop.isConnected) { document.removeEventListener('click', close); return; }
+    if (!e.target.closest('.help-wrap')) helpPop.hidden = true;
   });
   document.querySelectorAll('.tool-row [data-ins]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.ins === 'table') { openTableEditor(ta, markDirty); return; }
@@ -1943,7 +1955,7 @@ function bindGlobal() {
     if (e.key === 'ArrowDown' && $('#sq')) { e.preventDefault(); $('#sq').focus(); moveSelection(e); }
   });
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.body.classList.contains('editing')) {
       e.preventDefault();
       const target = $('#sq') || input;
       target.focus();
