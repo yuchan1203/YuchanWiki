@@ -11,6 +11,7 @@ const TASKS = path.join(WIKI, 'tasks'); // 정리과제 (일차별 키워드 목
 const IMAGES = path.join(WIKI, 'images');
 const TOC = path.join(WIKI, 'toc.json');
 const LINKS = path.join(WIKI, 'links.json');
+const SETTINGS = path.join(WIKI, 'settings.json'); // 최신화 스킬이 읽는 설정값
 const PUBLIC = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT) || 4567;
 
@@ -38,6 +39,33 @@ function readJson(file, fallback) {
 function writeJson(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
+
+// 최신화 스킬이 참고하는 설정값. 파일에 없거나 잘못된 값은 기본값으로 채운다
+const SETTING_DEFAULTS = {
+  maxPagesPerGroup: 7,           // 한 소분류에 둘 최대 페이지 수
+  maxLinesPerPage: 100,          // 한 페이지에 들어갈 최대 줄 수
+  maxNameWords: 2,               // 소분류·새 페이지 이름의 최대 단어 수
+  allowMiddleDot: false,         // 이름에 · 기호 허용
+  allowSubheadingNumbers: false, // 소제목 앞 번호(1. 2.) 허용
+  askBeforeStructureChange: false, // 구조를 바꾸기 전에 사용자에게 묻기
+};
+const SETTING_RANGE = { maxPagesPerGroup: [2, 30], maxLinesPerPage: [30, 2000], maxNameWords: [1, 8] };
+
+function cleanSettings(input) {
+  const out = {};
+  for (const [k, def] of Object.entries(SETTING_DEFAULTS)) {
+    const v = input && input[k];
+    if (typeof def === 'boolean') out[k] = typeof v === 'boolean' ? v : def;
+    else {
+      const [lo, hi] = SETTING_RANGE[k];
+      const n = Math.round(Number(v));
+      out[k] = Number.isFinite(n) && v !== '' && v !== null ? Math.min(hi, Math.max(lo, n)) : def;
+    }
+  }
+  return out;
+}
+
+const readSettings = () => cleanSettings(readJson(SETTINGS, {}));
 
 // 페이지 파일명(슬러그): 윈도우에서 못 쓰는 문자만 바꾼다
 function toSlug(title) {
@@ -119,6 +147,17 @@ const server = http.createServer(async (req, res) => {
     const p = decodeURIComponent(url.pathname);
 
     if (p === '/api/wiki' && req.method === 'GET') return send(res, 200, loadAll());
+
+    // 최신화 스킬 설정값 (wiki/settings.json)
+    if (p === '/api/settings' && req.method === 'GET') return send(res, 200, { values: readSettings(), defaults: SETTING_DEFAULTS });
+    if (p === '/api/settings' && req.method === 'PUT') {
+      const values = cleanSettings(JSON.parse((await readBody(req)).toString('utf8')));
+      quietWrite(() => writeJson(SETTINGS, {
+        _설명: '유찬위키 최신화 스킬이 읽는 설정값입니다. 앱의 설정 화면에서 바꿀 수 있습니다.',
+        ...values,
+      }));
+      return send(res, 200, { ok: true, values });
+    }
 
     if (p === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
