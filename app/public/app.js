@@ -622,15 +622,78 @@ function renderMarkdown(text, { editable = false } = {}) {
   });
   // 이미지 경로는 페이지 파일(wiki/pages) 기준이므로 앱 주소 기준으로 바꾼다
   div.querySelectorAll('img[src^="../images/"]').forEach((img) => { img.setAttribute('src', img.getAttribute('src').slice(3)); });
-  // 이미지 설명(alt)을 아래에 보여준다
-  div.querySelectorAll('img[alt]').forEach((img) => {
-    if (!img.alt.trim()) return;
-    const cap = document.createElement('span');
-    cap.className = 'img-cap';
-    cap.textContent = img.alt;
-    img.after(cap);
+  // 이미지 크기·정렬 (경로 뒤 #w=50&a=center 에 저장돼 있다) 과 설명(alt)
+  div.querySelectorAll('img').forEach((img) => {
+    const { size, align } = readImgOpts(img);
+    img.style.width = size + '%'; // 보기 영역 폭 기준 (원본이 작아도 그 폭에 맞춘다)
+    img.classList.add('img-' + align);
+    if (img.alt.trim()) {
+      const cap = document.createElement('span');
+      cap.className = 'img-cap';
+      cap.style.textAlign = align;
+      cap.textContent = img.alt;
+      img.after(cap);
+    }
+    if (editable) img.before(imgHead(size, align));
   });
   return div;
+}
+
+// 이미지 크기(보기 영역 대비 %)와 정렬. 기본값은 100%, 좌측이며 기본값이면 마크다운에 아무것도 적지 않는다
+const IMG_SIZES = [100, 75, 50, 25];
+const IMG_ALIGNS = [{ value: 'left', label: '좌측' }, { value: 'center', label: '중앙' }, { value: 'right', label: '우측' }];
+
+// img 의 src 에서 #w=50&a=center 부분을 읽고, src 는 경로만 남긴다
+function readImgOpts(img) {
+  const src = img.getAttribute('src') || '';
+  const h = src.indexOf('#');
+  const opt = { size: 100, align: 'left' };
+  if (h < 0) return opt;
+  img.setAttribute('src', src.slice(0, h));
+  const q = new URLSearchParams(src.slice(h + 1));
+  if (IMG_SIZES.includes(+q.get('w'))) opt.size = +q.get('w');
+  if (IMG_ALIGNS.some((a) => a.value === q.get('a'))) opt.align = q.get('a');
+  return opt;
+}
+
+// 이미지 위에 크기·정렬 드롭다운 (코드 블록의 언어 드롭다운과 같은 방식)
+function imgHead(size, align) {
+  const head = document.createElement('span');
+  head.className = 'img-head';
+  const make = (key, label, title, items, cur) => {
+    const lab = document.createElement('span');
+    lab.className = 'img-lab';
+    lab.textContent = label;
+    const sel = document.createElement('select');
+    sel.className = 'img-opt';
+    sel.dataset.k = key;
+    sel.title = title;
+    items.forEach(([v, t]) => sel.add(new Option(t, v)));
+    sel.value = cur;
+    head.append(lab, sel);
+  };
+  make('size', '크기', '이미지 크기 (보기 영역 대비)', IMG_SIZES.map((s) => [s, s + '%']), size);
+  make('align', '정렬', '이미지 정렬', IMG_ALIGNS.map((a) => [a.value, a.label]), align);
+  return head;
+}
+
+// n 번째 이미지의 크기·정렬을 바꾼 마크다운 글을 돌려준다 (코드 블록 안은 건너뛴다)
+function setImageOpts(text, n, size, align) {
+  const lines = text.split('\n');
+  let inFence = false;
+  let k = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    lines[i] = lines[i].replace(/(!\[[^\]]*\]\()([^)\s]+)/g, (m, pre, url) => {
+      if (++k !== n || url.startsWith('<')) return m;
+      const q = [];
+      if (size !== 100) q.push('w=' + size);
+      if (align !== 'left') q.push('a=' + align);
+      return pre + url.split('#')[0] + (q.length ? '#' + q.join('&') : '');
+    });
+  }
+  return lines.join('\n');
 }
 
 function renderPageBody(page, { links = true } = {}) {
@@ -1223,7 +1286,7 @@ function blockKeys(e, ta, slug, markDirty) {
 function bindBlockEditing(root, slug) {
   // 다른 블록을 누르면 지금 블록을 마치고 그 블록을 고친다
   root.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || e.target.closest('.blk-edit, a, summary, button, input, textarea, select, .code-head')) return;
+    if (e.button !== 0 || e.target.closest('.blk-edit, a, summary, button, input, textarea, select, .code-head, .img-head')) return;
     const blk = e.target.closest('[data-b], .blk-insert');
     if (!blk || !S.blk) return;
     e.preventDefault();
@@ -1240,7 +1303,7 @@ function bindBlockEditing(root, slug) {
   });
   root.addEventListener('click', (e) => {
     if (S.blk || e.button !== 0) return;
-    if (e.target.closest('a, summary, button, input, textarea, select, .code-head, .blk-edit')) return;
+    if (e.target.closest('a, summary, button, input, textarea, select, .code-head, .img-head, .blk-edit')) return;
     if (String(window.getSelection())) return; // 글자를 드래그해 고른 경우
     const blk = e.target.closest('[data-b], .blk-insert');
     if (!blk) return;
@@ -1248,26 +1311,39 @@ function bindBlockEditing(root, slug) {
     const i = +blk.dataset.b;
     startBlockEdit(slug, { index: i, caret: caretFromClick(e, docOf(slug).blocks[i].text) });
   });
-  // 코드 블록 위 드롭다운으로 언어를 바꾸면 ``` 뒤의 글자를 고쳐 저장한다
-  root.addEventListener('change', (e) => {
-    const sel = e.target.closest('select.code-lang');
-    const blkEl = sel && sel.closest('[data-b]');
-    if (!blkEl) return;
-    const n = [...blkEl.querySelectorAll('.code-block')].indexOf(sel.closest('.code-block'));
-    const { start, end, text } = docOf(slug).blocks[+blkEl.dataset.b];
-    const next = setFenceLang(text, n, sel.value);
-    if (n < 0 || next === text) return;
+  // 코드 블록 위 드롭다운으로 언어를, 이미지 위 드롭다운으로 크기·정렬을 바꾸면 마크다운 글을 고쳐 저장한다
+  const patchBlock = (blkEl, next) => {
+    const { start, end } = docOf(slug).blocks[+blkEl.dataset.b];
     const { map } = commitBlock(); // 다른 블록을 고치던 중이면 먼저 저장 (글자 위치가 밀릴 수 있다)
     const body = docOf(slug).body;
     const scroll = $('#main').scrollTop;
     savePageBody(slug, body.slice(0, map(start)) + next + body.slice(map(end)));
     rerenderPageBody(slug);
     $('#main').scrollTop = scroll;
+  };
+  root.addEventListener('change', (e) => {
+    const sel = e.target.closest('select.code-lang, select.img-opt');
+    const blkEl = sel && sel.closest('[data-b]');
+    if (!blkEl) return;
+    const { text } = docOf(slug).blocks[+blkEl.dataset.b];
+    let next = text;
+    if (sel.classList.contains('code-lang')) {
+      const n = [...blkEl.querySelectorAll('.code-block')].indexOf(sel.closest('.code-block'));
+      if (n < 0) return;
+      next = setFenceLang(text, n, sel.value);
+    } else {
+      const head = sel.closest('.img-head');
+      const n = [...blkEl.querySelectorAll('.img-head')].indexOf(head);
+      if (n < 0) return;
+      next = setImageOpts(text, n, +head.querySelector('[data-k="size"]').value, head.querySelector('[data-k="align"]').value);
+    }
+    if (next === text) return;
+    patchBlock(blkEl, next);
   });
   // 드롭다운을 열었다가 아무것도 고르지 않고 닫으면, 고치던 블록을 마친다
   root.addEventListener('focusout', (e) => {
-    if (!e.target.closest('select.code-lang')) return;
-    setTimeout(() => { if (S.blk && !document.activeElement?.closest('.code-head')) finishBlockEdit(slug); }, 0);
+    if (!e.target.closest('select.code-lang, select.img-opt')) return;
+    setTimeout(() => { if (S.blk && !document.activeElement?.closest('.code-head, .img-head')) finishBlockEdit(slug); }, 0);
   });
 }
 

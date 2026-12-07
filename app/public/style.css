@@ -249,6 +249,18 @@ select.code-lang:hover, select.code-lang:focus { background: var(--bg-hover); ou
 .md mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
 .page-source { margin-top: 30px; color: var(--text-dim); font-size: 13px; }
 .md img { display: block; }
+/* 이미지 정렬: 크기는 width(%)로 정하므로 좌우 여백으로 위치를 맞춘다 */
+.md img.img-left { margin-right: auto; }
+.md img.img-center { margin-left: auto; margin-right: auto; }
+.md img.img-right { margin-left: auto; }
+/* 이미지 위 크기·정렬 드롭다운 (편집 화면에서만 보인다) */
+.img-head { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; color: var(--text-dim); opacity: .55; }
+.img-head:hover, .img-head:focus-within { opacity: 1; }
+.img-head + img { margin-top: 2px; }
+.img-lab { margin-left: 4px; }
+.img-lab:first-child { margin-left: 0; }
+select.img-opt { font: inherit; font-size: 12px; color: var(--text-dim); background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 1px 2px; cursor: pointer; }
+select.img-opt:hover, select.img-opt:focus { background: var(--bg-hover); outline: none; }
 .img-cap { display: block; color: var(--text-dim); font-size: 13px; margin: -2px 0 8px; }
 a.wikilink { font-weight: 500; }
 a.wikilink.broken { color: #c0392b; text-decoration: line-through; }
