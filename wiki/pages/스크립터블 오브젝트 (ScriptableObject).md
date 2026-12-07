@@ -4,8 +4,7 @@ icon: 2️⃣
 notion: 407438ea171f81f182f6c72e9f72fa37
 source: 14일차
 ---
-
-# 개요
+# 스크립터블 오브젝트 (ScriptableObject)
 
 유니티 클래스 분류 속 ScriptableObject의 위치는 [[컴포넌트 기반 아키텍처와 유니티 클래스]] 페이지의 유니티 클래스 절을 참고한다.
 
