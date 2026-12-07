@@ -677,6 +677,18 @@ function imgHead(size, align) {
   return head;
 }
 
+// 이미지 주소를 ![alt]( 바로 뒤에서부터 읽는다. 파일 이름에 괄호가 있어도 짝이 맞으면 한 덩어리로 본다
+function imgUrlEnd(line, from) {
+  let depth = 0;
+  for (let i = from; i < line.length; i++) {
+    const c = line[i];
+    if (c === '(') depth++;
+    else if (c === ')') { if (!depth) return i; depth--; }
+    else if (/\s/.test(c)) return i;
+  }
+  return -1; // 닫는 괄호가 없다
+}
+
 // n 번째 이미지의 크기·정렬을 바꾼 마크다운 글을 돌려준다 (코드 블록 안은 건너뛴다)
 function setImageOpts(text, n, size, align) {
   const lines = text.split('\n');
@@ -685,13 +697,24 @@ function setImageOpts(text, n, size, align) {
   for (let i = 0; i < lines.length; i++) {
     if (/^\s*(```|~~~)/.test(lines[i])) { inFence = !inFence; continue; }
     if (inFence) continue;
-    lines[i] = lines[i].replace(/(!\[[^\]]*\]\()([^)\s]+)/g, (m, pre, url) => {
-      if (++k !== n || url.startsWith('<')) return m;
+    const re = /!\[[^\]]*\]\(/g;
+    let line = lines[i];
+    let m;
+    while ((m = re.exec(line))) {
+      const from = m.index + m[0].length;
+      const end = imgUrlEnd(line, from);
+      if (end < 0) break;
+      if (++k !== n) { re.lastIndex = end; continue; }
+      const url = line.slice(from, end);
+      if (url.startsWith('<')) break;
       const q = [];
       if (size !== 100) q.push('w=' + size);
       if (align !== 'left') q.push('a=' + align);
-      return pre + url.split('#')[0] + (q.length ? '#' + q.join('&') : '');
-    });
+      const base = url.replace(/#[wa]=[^#]*$/, '');
+      line = line.slice(0, from) + base + (q.length ? '#' + q.join('&') : '') + line.slice(end);
+      break;
+    }
+    lines[i] = line;
   }
   return lines.join('\n');
 }
