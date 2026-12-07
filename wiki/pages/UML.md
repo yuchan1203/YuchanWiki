@@ -17,21 +17,21 @@ source: 9일차 (정처기 1과목)
 - 모델을 이루는 기본 구성 단위이다.
 - 크게 4종류로 나뉜다.
 
-### 1. 구조 사물 (Structural Things)
+### 구조 사물 (Structural Things)
 
 - 시스템의 정적인 개념이나 물리적 요소를 표현한다.
 
-### 2. 행동 사물 (Behavioral Things)
+### 행동 사물 (Behavioral Things)
 
 - 시간의 흐름이나 사건에 따른 동적인 행위를 표현한다.
 
-### 3. 그룹 사물 (Grouping Things)
+### 그룹 사물 (Grouping Things)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
 :::
 
-### 4. 주석 사물 (Annotational Things)
+### 주석 사물 (Annotational Things)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
@@ -41,37 +41,37 @@ source: 9일차 (정처기 1과목)
 
 - 사물 간의 연관성을 표현한다.
 
-### 1. 연관 (Association)
+### 연관 (Association)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
 :::
 
-### 2. 의존 (Dependency)
+### 의존 (Dependency)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
 :::
 
-### 3. 일반화 (Generalization)
+### 일반화 (Generalization)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
 :::
 
-### 4. 실체화 (Realization)
+### 실체화 (Realization)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
 :::
 
-### 5. 집합 (Aggregation)
+### 집합 (Aggregation)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
 :::
 
-### 6. 합성 (Composition)
+### 합성 (Composition)
 
 :::note ⚠️
 원본(정처기 9일차)에 아직 작성되지 않은 항목입니다.
@@ -81,12 +81,12 @@ source: 9일차 (정처기 1과목)
 
 - 사물과 관계를 시각적으로 도식화한 도면이다.
 
-### 1. 구조 다이어그램 (정적 표현)
+### 구조 다이어그램 (정적 표현)
 
 - {클래스(Class), 객체(Object), 컴포넌트(Component), 배치(Deployment), 패키지(Package), 복합체 구조} 등이 포함된다.
 - 시스템의 정적인 구조와 요소 간의 구성을 표현한다.
 
-### 2. 행위 다이어그램 (동적 표현)
+### 행위 다이어그램 (동적 표현)
 
 - {유스케이스(Use Case), 시퀀스(Sequence), 상태(State), 활동(Activity), 커뮤니케이션, 타이밍} 등이 포함된다.
 - 시스템 내부 동작 및 객체 간의 시간 흐름·상호작용을 표현한다.
