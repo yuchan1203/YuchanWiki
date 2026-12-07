@@ -1,6 +1,6 @@
 ---
 title: 블렌더 (Blender)
-icon: 7️⃣
+icon: 5️⃣
 ---
 # 블렌더 (Blender)
 

@@ -1,6 +1,6 @@
 ---
 title: PKI (Public Key Infrastructure)
-icon: 5️⃣
+icon: 1️⃣
 notion: 407438ea171f81dc9263f3437a5075d1
 source: 8일차 (정처기 5과목)
 ---
