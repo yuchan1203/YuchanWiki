@@ -858,15 +858,27 @@ async function createPage(category, group) {
 /* =========================================================
    홈
    ========================================================= */
+// 사이트 전체에서 초록 밑줄(자동 링크)로 보이는 단어 수. 페이지를 실제로 그릴 때와 같은 방식으로 그려서 센다
+function countAutolinks() {
+  let n = 0;
+  for (const slug of S.order) {
+    const p = docOf(slug);
+    if (p) n += renderPageBlocks(p).querySelectorAll('a.autolink').length;
+  }
+  return n;
+}
+
 function showHome() {
   const main = $('#main');
   const nSec = S.sectionIndex.filter((s) => s.sec.title).length;
   const todos = collectTodos();
+  const nLinks = countAutolinks();
   let html = `<div class="page-wrap"><div class="page-head"><span class="page-icon">📘</span><h1>유찬위키</h1></div>
     <div class="home-stats">
       <div class="stat"><b>${S.order.length}</b><span>페이지</span></div>
       <div class="stat"><b>${nSec}</b><span>섹션</span></div>
       <a class="stat" href="#/todo" style="color:inherit;text-decoration:none"><b>${todos.length}</b><span>미작성 항목</span></a>
+      <div class="stat" title="본문에서 초록 밑줄로 다른 설명에 연결된 단어의 수 (같은 용어는 페이지마다 처음 한 번만 연결된다)"><b>${nLinks}</b><span>연결된 단어</span></div>
     </div>`;
   for (const c of S.toc) {
     html += `<div class="home-cat"><h2>${esc(c.category)}</h2><div class="home-groups">`;
