@@ -45,6 +45,22 @@ const S = {
   editing: null,    // 편집 중 상태
 };
 
+// 글 영역 가로 너비: 최대(화면에 맞춤) / 기본 / 좁음(기본의 75%). 이 브라우저에만 저장한다
+const WIDTHS = [
+  { v: 'wide', label: '최대', desc: '화면에 맞춰 글 영역을 최대한 넓게 보여 줍니다.' },
+  { v: 'default', label: '기본', desc: '원래 너비입니다.' },
+  { v: 'narrow', label: '좁음', desc: '기본의 약 75% 너비입니다.' },
+];
+function getWidth() {
+  try { const v = localStorage.getItem('pageWidth'); if (WIDTHS.some((w) => w.v === v)) return v; } catch { /* 무시 */ }
+  return 'default';
+}
+function applyWidth(v) {
+  document.documentElement.dataset.width = v;
+  try { localStorage.setItem('pageWidth', v); } catch { /* 무시 */ }
+}
+document.documentElement.dataset.width = getWidth();
+
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '');
@@ -158,7 +174,8 @@ async function loadData() {
   S.toc = data.toc || [];
   S.links = Object.assign({ aliases: {}, exclude: [] }, data.links || {});
   S.pages = {};
-  for (const [slug, raw] of Object.entries(data.pages)) S.pages[slug] = parsePage(slug, raw);
+  S.lines = {}; // 파일 줄 수 (설정 화면의 점검용)
+  for (const [slug, raw] of Object.entries(data.pages)) { S.pages[slug] = parsePage(slug, raw); S.lines[slug] = (raw.match(/\n/g) || []).length; }
   S.tasks = {};
   for (const [name, raw] of Object.entries(data.tasks || {})) S.tasks[name] = parseTask(name, raw);
   rebuildIndexes();
@@ -777,6 +794,7 @@ async function route() {
   else if (parts[0] === 'edit' && parts[1]) showEditor(parts[1]);
   else if (parts[0] === 'search') showSearch(q.get('q') || '', q.get('cat') || '', q.get('t') === '1');
   else if (parts[0] === 'todo') showTodo(q.get('cat') || '');
+  else if (parts[0] === 'settings') showSettings();
   else showHome();
   markActive();
   if ((parts[0] !== 'p' && parts[0] !== 't') || !parts[2]) main.scrollTop = 0;
@@ -893,6 +911,99 @@ function showHome() {
     html += '</div></div>';
   }
   main.innerHTML = html + '</div>';
+}
+
+/* =========================================================
+   설정
+   ========================================================= */
+// 최신화 스킬이 읽는 값 (wiki/settings.json). 기본값은 서버가 알려 준다
+const SKILL_SETTINGS = [
+  { key: 'maxPagesPerGroup', type: 'number', unit: '페이지', label: '한 소분류에 둘 최대 페이지 수', desc: '넘으면 최신화 때 새 소분류를 만들거나 페이지를 옮겨 이 수 이하로 맞춥니다.' },
+  { key: 'maxLinesPerPage', type: 'number', unit: '줄', label: '한 페이지에 들어갈 최대 줄 수', desc: '넘으면 최신화 때 섹션 단위로 두세 페이지로 나눕니다.' },
+  { key: 'maxNameWords', type: 'number', unit: '단어', label: '소분류·새 페이지 이름의 최대 단어 수', desc: '새로 짓는 이름의 길이 기준입니다.' },
+  { key: 'allowMiddleDot', type: 'bool', label: '이름에 · 기호 허용', desc: '끄면 「그래픽·리소스」 같은 이름을 만들지 않습니다.' },
+  { key: 'allowSubheadingNumbers', type: 'bool', label: '소제목 앞 번호(1. 2.) 허용', desc: '끄면 소제목 앞의 번호를 떼고 새로 붙이지 않습니다.' },
+  { key: 'askBeforeStructureChange', type: 'bool', label: '구조를 바꾸기 전에 물어보기', desc: '끄면 새 페이지·소분류·페이지 나누기를 묻지 않고 알아서 합니다.' },
+];
+
+// 지금 위키가 설정값을 지키고 있는지 센다
+function checkWiki(v) {
+  const links = (list) => list.map((x) => `<a href="${pageHref(x.slug)}">${esc(x.label)}</a>`).join(' · ');
+  const texts = (list) => list.map(esc).join(' · ');
+  const rows = [];
+  const add = (title, count, listHtml) => rows.push(`<div class="chk ${count ? 'bad' : 'ok'}"><b>${count ? '⚠' : '✓'} ${esc(title)}</b> <span>${count ? count + '개' : '이상 없음'}</span>${count ? `<div class="chk-list">${listHtml}</div>` : ''}</div>`);
+  const groups = S.toc.flatMap((c) => c.groups);
+  const long = S.order.filter((s) => (S.lines[s] || 0) > v.maxLinesPerPage).map((s) => ({ slug: s, label: `${S.pages[s].meta.title} (${S.lines[s]}줄)` }));
+  add(`${v.maxLinesPerPage}줄을 넘는 페이지`, long.length, links(long));
+  const big = groups.filter((g) => g.pages.length > v.maxPagesPerGroup);
+  add(`${v.maxPagesPerGroup}페이지를 넘는 소분류`, big.length, texts(big.map((g) => `${g.name} (${g.pages.length})`)));
+  if (!v.allowSubheadingNumbers) {
+    const num = S.order.filter((s) => S.pages[s].sections.some((x) => x.subs.some((t) => /^\d+(\.\d+)*[.)]\s/.test(String(t).trim())))).map((s) => ({ slug: s, label: S.pages[s].meta.title }));
+    add('번호가 붙은 소제목이 있는 페이지', num.length, links(num));
+  }
+  if (!v.allowMiddleDot) {
+    const dots = groups.filter((g) => g.name.includes('·'));
+    add('이름에 · 가 있는 소분류', dots.length, texts(dots.map((g) => g.name)));
+  }
+  const wordy = groups.filter((g) => g.name.split(/\s+/).length > v.maxNameWords);
+  add(`${v.maxNameWords}단어를 넘는 소분류 이름`, wordy.length, texts(wordy.map((g) => g.name)));
+  return rows.join('');
+}
+
+async function showSettings() {
+  const main = $('#main');
+  main.innerHTML = `<div class="page-wrap settings-page"><div class="page-head"><span class="page-icon">⚙️</span><h1>설정</h1></div>
+    <section class="set-sec"><h2>보기</h2>
+      <div class="set-row"><div class="set-label"><b>가로 너비</b><small>글 영역(이미지 포함)이 차지하는 너비입니다. 이 브라우저에만 저장됩니다.</small></div>
+        <div class="seg" id="width-seg" role="radiogroup" aria-label="가로 너비">${WIDTHS.map((w) => `<button type="button" role="radio" data-v="${w.v}" title="${esc(w.desc)}">${w.label}</button>`).join('')}</div></div>
+      <p class="set-hint" id="width-hint"></p>
+    </section>
+    ${STATIC ? '' : '<section class="set-sec" id="skill-sec"><h2>최신화 규칙</h2><p class="set-hint">불러오는 중…</p></section>'}</div>`;
+  const seg = $('#width-seg');
+  const drawWidth = () => {
+    const cur = getWidth();
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === cur)));
+    $('#width-hint').textContent = WIDTHS.find((w) => w.v === cur).desc;
+  };
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { applyWidth(b.dataset.v); drawWidth(); } });
+  drawWidth();
+  if (STATIC) return;
+
+  const sec = $('#skill-sec');
+  let data;
+  try {
+    const res = await fetch('/api/settings', { cache: 'no-store' });
+    data = await res.json();
+    if (!res.ok || !data.values) throw new Error('bad response');
+  } catch { sec.innerHTML = '<h2>최신화 규칙</h2><p class="set-hint">설정을 불러오지 못했어요. 위키 서버를 껐다가 다시 켜 보세요(서버가 새 버전이어야 합니다).</p>'; return; }
+  if (!$('#skill-sec')) return; // 그새 다른 화면으로 넘어갔다
+  let values = data.values;
+  const control = (d) => d.type === 'bool'
+    ? `<label class="switch"><input type="checkbox" data-k="${d.key}"${values[d.key] ? ' checked' : ''}><span></span></label>`
+    : `<span class="num"><input type="number" data-k="${d.key}" value="${values[d.key]}" step="1"> ${esc(d.unit)}</span>`;
+  sec.innerHTML = `<h2>최신화 규칙</h2>
+    <p class="set-hint">「유찬위키 최신화」 스킬이 작업 전에 <code>wiki/settings.json</code> 의 이 값들을 읽고 그대로 따릅니다. 바꾸면 바로 저장됩니다. <span class="save-status" id="set-status"></span></p>
+    ${SKILL_SETTINGS.map((d) => `<div class="set-row"><div class="set-label"><b>${esc(d.label)}</b><small>${esc(d.desc)}</small></div>${control(d)}</div>`).join('')}
+    <div class="set-row"><div class="set-label"><small>모든 값을 처음 값으로 되돌립니다.</small></div><button type="button" class="btn" id="set-reset">기본값으로</button></div>
+    <h3 class="chk-title">지금 위키 점검</h3><div id="chk">${checkWiki(values)}</div>`;
+  const status = $('#set-status');
+  const save = async (next) => {
+    status.textContent = '저장 중…';
+    try {
+      const res = await fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) });
+      if (!res.ok) throw new Error(res.status);
+      values = (await res.json()).values;
+      sec.querySelectorAll('[data-k]').forEach((el) => { if (el.type === 'checkbox') el.checked = !!values[el.dataset.k]; else el.value = values[el.dataset.k]; });
+      $('#chk').innerHTML = checkWiki(values);
+      status.textContent = '저장됨';
+    } catch { status.textContent = '저장 실패'; }
+  };
+  sec.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-k]');
+    if (!el) return;
+    save({ ...values, [el.dataset.k]: el.type === 'checkbox' ? el.checked : el.value });
+  });
+  $('#set-reset').addEventListener('click', () => save({ ...data.defaults }));
 }
 
 /* =========================================================
