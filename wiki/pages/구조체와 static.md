@@ -1,5 +1,5 @@
 ---
-title: 구조체·static·프로퍼티
+title: 구조체와 static
 icon: 5️⃣
 ---
 # 구조체와 클래스

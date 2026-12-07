@@ -1,5 +1,5 @@
 ---
-title: UI·UX 개념
+title: UI와 UX 개념
 icon: 4️⃣
 ---
 # UI (User Interface)
