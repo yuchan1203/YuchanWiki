@@ -919,6 +919,7 @@ function showHome() {
 // 최신화 스킬이 읽는 값 (wiki/settings.json). 기본값은 서버가 알려 준다
 const SKILL_SETTINGS = [
   { key: 'maxPagesPerGroup', type: 'number', unit: '페이지', label: '한 소분류에 둘 최대 페이지 수', desc: '넘으면 최신화 때 새 소분류를 만들거나 페이지를 옮겨 이 수 이하로 맞춥니다.' },
+  { key: 'maxGroupsPerCategory', type: 'number', unit: '소분류', label: '대분류 안의 최대 소분류 수', desc: '넘으면 최신화 때 비슷한 소분류를 합치거나 대분류를 나눠 이 수 이하로 맞춥니다.' },
   { key: 'maxLinesPerPage', type: 'number', unit: '줄', label: '한 페이지에 들어갈 최대 줄 수', desc: '넘으면 최신화 때 섹션 단위로 두세 페이지로 나눕니다.' },
   { key: 'maxNameWords', type: 'number', unit: '단어', label: '소분류·새 페이지 이름의 최대 단어 수', desc: '새로 짓는 이름의 길이 기준입니다.' },
   { key: 'allowMiddleDot', type: 'bool', label: '이름에 · 기호 허용', desc: '끄면 「그래픽·리소스」 같은 이름을 만들지 않습니다.' },
@@ -937,6 +938,8 @@ function checkWiki(v) {
   add(`${v.maxLinesPerPage}줄을 넘는 페이지`, long.length, links(long));
   const big = groups.filter((g) => g.pages.length > v.maxPagesPerGroup);
   add(`${v.maxPagesPerGroup}페이지를 넘는 소분류`, big.length, texts(big.map((g) => `${g.name} (${g.pages.length})`)));
+  const crowded = S.toc.filter((c) => c.groups.length > v.maxGroupsPerCategory);
+  add(`소분류가 ${v.maxGroupsPerCategory}개를 넘는 대분류`, crowded.length, texts(crowded.map((c) => `${c.category} (${c.groups.length})`)));
   if (!v.allowSubheadingNumbers) {
     const num = S.order.filter((s) => S.pages[s].sections.some((x) => x.subs.some((t) => /^\d+(\.\d+)*[.)]\s/.test(String(t).trim())))).map((s) => ({ slug: s, label: S.pages[s].meta.title }));
     add('번호가 붙은 소제목이 있는 페이지', num.length, links(num));

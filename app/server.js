@@ -43,13 +43,14 @@ function writeJson(file, data) {
 // 최신화 스킬이 참고하는 설정값. 파일에 없거나 잘못된 값은 기본값으로 채운다
 const SETTING_DEFAULTS = {
   maxPagesPerGroup: 7,           // 한 소분류에 둘 최대 페이지 수
+  maxGroupsPerCategory: 9,       // 한 대분류에 둘 최대 소분류 수
   maxLinesPerPage: 100,          // 한 페이지에 들어갈 최대 줄 수
   maxNameWords: 2,               // 소분류·새 페이지 이름의 최대 단어 수
   allowMiddleDot: false,         // 이름에 · 기호 허용
   allowSubheadingNumbers: false, // 소제목 앞 번호(1. 2.) 허용
   askBeforeStructureChange: false, // 구조를 바꾸기 전에 사용자에게 묻기
 };
-const SETTING_RANGE = { maxPagesPerGroup: [2, 30], maxLinesPerPage: [30, 2000], maxNameWords: [1, 8] };
+const SETTING_RANGE = { maxPagesPerGroup: [2, 30], maxGroupsPerCategory: [2, 30], maxLinesPerPage: [30, 2000], maxNameWords: [1, 8] };
 
 function cleanSettings(input) {
   const out = {};
