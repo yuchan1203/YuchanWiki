@@ -1,6 +1,6 @@
 ---
 title: 구조체와 static
-icon: 5️⃣
+icon: 6️⃣
 ---
 # 구조체와 클래스
 

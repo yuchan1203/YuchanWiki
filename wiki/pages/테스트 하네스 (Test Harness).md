@@ -1,6 +1,6 @@
 ---
 title: 테스트 하네스 (Test Harness)
-icon: 2️⃣
+icon: 3️⃣
 notion: 407438ea171f8143a1cef0efba160b9a
 source: 5일차 (정처기 2과목)
 ---
