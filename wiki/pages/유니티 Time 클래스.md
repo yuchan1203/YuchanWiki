@@ -51,8 +51,8 @@ public class TimeManager : MonoBehaviour
 - FixedUpdate()에서는 Time.deltaTime을 따로 곱할 필요가 없기 때문에 주의해야 한다.
 
 ### 유니티 시간 프로퍼티 비교
-| **프로퍼티** | **설명** | **timeScale = 0 (일시정지) 일 때** | **timeScale = 0.5 (슬로우 모션) 일 때** |
+| 프로퍼티 | 설명 | timeScale = 0 (일시정지) 일 때 | timeScale = 0.5 (슬로우 모션) 일 때 |
 | --- | --- | --- | --- |
-| **`Time.timeScale`** | 게임 시간의 배속 설정 (기본값 `1.0`) | `0` | `0.5` |
-| **`Time.deltaTime`** | `timeScale`이 **적용된** 이전 프레임과의 시간 차이 | **`0`이 됨** (이동/타이머 정지) | 실제 시간의 **절반**으로 줄어듦 |
-| **`Time.unscaledDeltaTime`** | `timeScale`을 **무시한** 실제 이전 프레임과의 시간 차이 | **정상 작동** (예: 60fps 기준 `0.0167초`) | **정상 작동** (실제 시간 그대로 흐름) |
+| `Time.timeScale` | 게임 시간의 배속 설정 (기본값 `1.0`) | `0` | `0.5` |
+| `Time.deltaTime` | `timeScale`이 적용된 이전 프레임과의 시간 차이 | `0`이 됨 (이동/타이머 정지) | 실제 시간의 절반으로 줄어듦 |
+| `Time.unscaledDeltaTime` | `timeScale`을 무시한 실제 이전 프레임과의 시간 차이 | 정상 작동 (예: 60fps 기준 `0.0167초`) | 정상 작동 (실제 시간 그대로 흐름) |
