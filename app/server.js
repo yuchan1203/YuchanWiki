@@ -238,6 +238,17 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`유찬위키 실행 중: ${url}  (종료: Ctrl+C)`);
   if (process.argv.includes('--open')) exec(`start "" "${url}"`);
 });
+// 창 없이 실행했을 때(--auto-exit)는 끌 창이 없으므로, 열린 위키 화면이 5분 동안 없으면 스스로 끈다
+if (process.argv.includes('--auto-exit')) {
+  const idleLimit = Number(process.env.IDLE_MS) || 5 * 60 * 1000;
+  let lastSeen = Date.now();
+  server.on('request', () => { lastSeen = Date.now(); });
+  setInterval(() => {
+    if (clients.size) lastSeen = Date.now();
+    else if (Date.now() - lastSeen > idleLimit) process.exit(0);
+  }, Math.min(10000, idleLimit));
+}
+
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
     console.log(`이미 실행 중입니다: http://localhost:${PORT}`);
