@@ -11,6 +11,8 @@ const md = window.markdownit({
     return '';
   },
 });
+// http(s):// 로 시작하는 주소만 링크로 바꾼다. 끄지 않으면 CLAUDE.md, run.sh 같은 파일명을 도메인으로 읽어 링크로 만든다
+md.linkify.set({ fuzzyLink: false });
 // 들여쓰기로 만든 코드(``` 없음)는 언어를 고를 수 없으므로 표시해 둔다
 md.renderer.rules.code_block = (tokens, i) => `<pre class="indented"><code>${md.utils.escapeHtml(tokens[i].content)}</code></pre>\n`;
 
