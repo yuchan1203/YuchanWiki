@@ -505,7 +505,8 @@ function autolink(root, slug, sid, used = new Set()) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
       if (!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-      if (n.parentElement.closest('a, code, pre, h1, h2, h3, h4, summary, .todo-head')) return NodeFilter.FILTER_REJECT;
+      // .code-head, .img-head 는 코드 언어·이미지 크기 선택 도구다. 여기 글자는 본문이 아니다
+      if (n.parentElement.closest('a, code, pre, h1, h2, h3, h4, summary, .todo-head, .code-head, .img-head')) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     },
   });
