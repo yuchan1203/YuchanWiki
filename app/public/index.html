@@ -6,6 +6,8 @@
   <title>유찬위키</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📘</text></svg>">
   <link rel="stylesheet" href="style.css">
+  <!-- 화면이 그려지기 전에 고른 화면 모드를 적용한다 (잠깐 다른 색이 번쩍이지 않게) -->
+  <script>try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch { /* PC 설정을 따른다 */ }</script>
 </head>
 <body>
   <aside id="sidebar">

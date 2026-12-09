@@ -61,6 +61,22 @@ function applyWidth(v) {
 }
 document.documentElement.dataset.width = getWidth();
 
+// 화면 모드: PC 기본값(data-theme 없음) / 라이트 / 다크. 이 브라우저에만 저장한다
+const THEMES = [
+  { v: 'auto', label: 'PC 기본값', desc: 'PC(윈도우)의 밝은·어두운 설정을 따라갑니다.' },
+  { v: 'light', label: '라이트 모드', desc: '항상 밝은 화면으로 보여 줍니다.' },
+  { v: 'dark', label: '다크 모드', desc: '항상 어두운 화면으로 보여 줍니다.' },
+];
+function getTheme() {
+  try { const v = localStorage.getItem('theme'); if (THEMES.some((t) => t.v === v)) return v; } catch { /* 무시 */ }
+  return 'auto';
+}
+function applyTheme(v) {
+  if (v === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = v;
+  try { localStorage.setItem('theme', v); } catch { /* 무시 */ }
+}
+
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '');
@@ -958,11 +974,20 @@ async function showSettings() {
   const main = $('#main');
   main.innerHTML = `<div class="page-wrap settings-page"><div class="page-head"><span class="page-icon">⚙️</span><h1>설정</h1></div>
     <section class="set-sec"><h2>보기</h2>
+      <div class="set-row"><div class="set-label"><b>화면 모드</b><small>밝은 화면과 어두운 화면 중에서 고릅니다. 이 브라우저에만 저장됩니다.</small></div>
+        <div class="seg" id="theme-seg" role="radiogroup" aria-label="화면 모드">${THEMES.map((t) => `<button type="button" role="radio" data-v="${t.v}" title="${esc(t.desc)}">${t.label}</button>`).join('')}</div></div>
       <div class="set-row"><div class="set-label"><b>가로 너비</b><small>글 영역(이미지 포함)이 차지하는 너비입니다. 이 브라우저에만 저장됩니다.</small></div>
         <div class="seg" id="width-seg" role="radiogroup" aria-label="가로 너비">${WIDTHS.map((w) => `<button type="button" role="radio" data-v="${w.v}" title="${esc(w.desc)}">${w.label}</button>`).join('')}</div></div>
       <p class="set-hint" id="width-hint"></p>
     </section>
     ${STATIC ? '' : '<section class="set-sec" id="skill-sec"><h2>최신화 규칙</h2><p class="set-hint">불러오는 중…</p></section>'}</div>`;
+  const themeSeg = $('#theme-seg');
+  const drawTheme = () => {
+    const cur = getTheme();
+    themeSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === cur)));
+  };
+  themeSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { applyTheme(b.dataset.v); drawTheme(); } });
+  drawTheme();
   const seg = $('#width-seg');
   const drawWidth = () => {
     const cur = getWidth();

@@ -1,68 +1,37 @@
+/* 색은 light-dark(라이트, 다크) 한 벌. 설정의 「화면 모드」가 data-theme 을 붙이고, 없으면 PC 설정을 따른다 */
 :root {
-  --bg: #ffffff;
-  --bg-side: #f7f7f5;
-  --bg-hover: #ececea;
-  --bg-active: #e3e2de;
-  --text: #37352f;
-  --text-dim: #787774;
-  --border: #e5e5e3;
-  --accent: #2f6fdf;
-  --sec-head-bg: #fbe4e4;
-  --sec-head-text: #9f2f2d;
-  --sec-body-bg: #f4f4f2;
-  --todo-bg: #fbf3db;
-  --todo-border: #e9d18a;
-  --todo-text: #7a5b00;
-  --note-bg: #eef3fb;
-  --code-bg: rgba(135, 131, 120, 0.15);
-  --code-text: #eb5757;
-  --pre-bg: #f1f1ef;
-  --hl-keyword: #cf222e;
-  --hl-string: #0a3069;
-  --hl-comment: #6e7781;
-  --hl-number: #0550ae;
-  --hl-title: #8250df;
-  --hl-type: #953800;
-  --hl-attr: #116329;
-  --mark: #fff0a8;
-  --link-auto: #1f6f5c;
-  --shadow: 0 6px 24px rgba(15, 15, 15, 0.12);
-  color-scheme: light;
+  --bg: light-dark(#ffffff, #191919);
+  --bg-side: light-dark(#f7f7f5, #202020);
+  --bg-hover: light-dark(#ececea, #2c2c2c);
+  --bg-active: light-dark(#e3e2de, #373737);
+  --text: light-dark(#37352f, #e6e6e4);
+  --text-dim: light-dark(#787774, #9b9b98);
+  --border: light-dark(#e5e5e3, #333331);
+  --accent: light-dark(#2f6fdf, #6ea4ff);
+  --sec-head-bg: light-dark(#fbe4e4, #4a2523);
+  --sec-head-text: light-dark(#9f2f2d, #ffb4ae);
+  --sec-body-bg: light-dark(#f4f4f2, #232322);
+  --todo-bg: light-dark(#fbf3db, #3a3218);
+  --todo-border: light-dark(#e9d18a, #6b5a22);
+  --todo-text: light-dark(#7a5b00, #f0d68a);
+  --note-bg: light-dark(#eef3fb, #1f2a3a);
+  --code-bg: light-dark(rgba(135, 131, 120, 0.15), rgba(135, 131, 120, 0.25));
+  --code-text: light-dark(#eb5757, #ff8f7a);
+  --pre-bg: light-dark(#f1f1ef, #2a2a29);
+  --hl-keyword: light-dark(#cf222e, #ff7b72);
+  --hl-string: light-dark(#0a3069, #a5d6ff);
+  --hl-comment: light-dark(#6e7781, #8b949e);
+  --hl-number: light-dark(#0550ae, #79c0ff);
+  --hl-title: light-dark(#8250df, #d2a8ff);
+  --hl-type: light-dark(#953800, #ffa657);
+  --hl-attr: light-dark(#116329, #7ee787);
+  --mark: light-dark(#fff0a8, #6b5b12);
+  --link-auto: light-dark(#1f6f5c, #6fd2b6);
+  --shadow: 0 6px 24px light-dark(rgba(15, 15, 15, 0.12), rgba(0, 0, 0, 0.5));
+  color-scheme: light dark;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #191919;
-    --bg-side: #202020;
-    --bg-hover: #2c2c2c;
-    --bg-active: #373737;
-    --text: #e6e6e4;
-    --text-dim: #9b9b98;
-    --border: #333331;
-    --accent: #6ea4ff;
-    --sec-head-bg: #4a2523;
-    --sec-head-text: #ffb4ae;
-    --sec-body-bg: #232322;
-    --todo-bg: #3a3218;
-    --todo-border: #6b5a22;
-    --todo-text: #f0d68a;
-    --note-bg: #1f2a3a;
-    --code-bg: rgba(135, 131, 120, 0.25);
-    --code-text: #ff8f7a;
-    --pre-bg: #2a2a29;
-    --hl-keyword: #ff7b72;
-    --hl-string: #a5d6ff;
-    --hl-comment: #8b949e;
-    --hl-number: #79c0ff;
-    --hl-title: #d2a8ff;
-    --hl-type: #ffa657;
-    --hl-attr: #7ee787;
-    --mark: #6b5b12;
-    --link-auto: #6fd2b6;
-    --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }

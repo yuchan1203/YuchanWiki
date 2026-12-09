@@ -71,4 +71,5 @@ icon: 3️⃣
 - 설정 항목을 추가할 때는 `app/server.js`(`SETTING_DEFAULTS`, `SETTING_RANGE`), `app/public/app.js`(`SKILL_SETTINGS`, `checkWiki`), `wiki/settings.json`, 최신화 스킬을 함께 고친다.
 - `.bat` 파일은 CRLF 와 ASCII 로만 쓴다. LF 로 저장하면 `cmd` 가 줄을 잘못 읽는다.
 - `launch.ps1` 은 UTF-8 BOM 으로 저장하고 PowerShell 7(`pwsh`)로 실행한다. Windows PowerShell 5.1 은 스크립트 실행이 막혀 있을 수 있다.
+- 색은 `style.css` 의 `light-dark(라이트, 다크)` 한 곳에서만 정한다. 새 색도 같은 방식으로 추가한다.
 - 화면에서 쓰는 라이브러리는 `node_modules` 에서 읽는다. 패키지를 추가하면 `launch.ps1` 이 다음 실행 때 설치한다.
