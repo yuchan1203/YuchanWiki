@@ -1026,9 +1026,20 @@ const SKILL_SETTINGS = [
   { key: 'askBeforeStructureChange', type: 'bool', label: '구조를 바꾸기 전에 물어보기', desc: '끄면 새 페이지·소분류·페이지 나누기를 묻지 않고 알아서 합니다.' },
 ];
 
+// 코드 블록과 인라인 코드 밖에 있는 **굵게** 의 개수 (코드 안의 ** 는 거듭제곱·경로 패턴이라 세지 않는다)
+function countBold(body) {
+  let fence = false;
+  let n = 0;
+  for (const line of body.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
+    if (!fence) n += (line.replace(/`[^`]*`/g, '').match(/\*\*[^*\n]+\*\*/g) || []).length;
+  }
+  return n;
+}
+
 // 지금 위키가 설정값을 지키고 있는지 센다
 function checkWiki(v) {
-  const links = (list) => list.map((x) => `<a href="${pageHref(x.slug)}">${esc(x.label)}</a>`).join(' · ');
+  const links = (list) => list.map((x) => `<a href="${x.href || pageHref(x.slug)}">${esc(x.label)}</a>`).join(' · ');
   const texts = (list) => list.map(esc).join(' · ');
   const rows = [];
   const add = (title, count, listHtml) => rows.push(`<div class="chk ${count ? 'bad' : 'ok'}"><b>${count ? '⚠' : '✓'} ${esc(title)}</b> <span>${count ? count + '개' : '이상 없음'}</span>${count ? `<div class="chk-list">${listHtml}</div>` : ''}</div>`);
@@ -1049,6 +1060,12 @@ function checkWiki(v) {
   }
   const wordy = groups.filter((g) => g.name.split(/\s+/).length > v.maxNameWords);
   add(`${v.maxNameWords}단어를 넘는 소분류 이름`, wordy.length, texts(wordy.map((g) => g.name)));
+  // 위키에는 볼드체를 쓰지 않는다. 페이지와 정리과제를 모두 본다
+  const bold = [
+    ...S.order.map((s) => ({ href: pageHref(s), title: S.pages[s].meta.title, n: countBold(S.pages[s].body) })),
+    ...taskList().map((t) => ({ href: taskHref(t.name), title: t.meta.title, n: countBold(t.body) })),
+  ].filter((x) => x.n).map((x) => ({ href: x.href, label: `${x.title} (${x.n}곳)` }));
+  add('볼드체(**)가 있는 페이지', bold.length, links(bold));
   return rows.join('');
 }
 
