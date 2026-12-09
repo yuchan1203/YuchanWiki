@@ -50,6 +50,26 @@ if (Test-Missing) {
   }
 }
 
+# 이미 켜져 있는 위키 서버를 끈다. 그래야 다시 실행할 때마다 고친 코드가 바로 반영된다
+function Stop-OldServer {
+  $port = if ($env:PORT) { [int]$env:PORT } else { 4567 }
+  $listen = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $listen) { return }
+  # 같은 포트를 쓰는 다른 프로그램은 건드리지 않는다
+  $server = Get-CimInstance Win32_Process -Filter "ProcessId=$($listen.OwningProcess)"
+  if ($server.Name -ne 'node.exe' -or $server.CommandLine -notmatch 'app[\\/]server\.js') { return }
+  try { $page = (Invoke-WebRequest "http://127.0.0.1:$port/" -TimeoutSec 3).Content } catch { return }
+  if ($page -notmatch '유찬위키') { return }
+  # 예전 실행 스크립트를 먼저 끝낸다. 남겨 두면 서버가 꺼진 것을 오류로 알고 알림 창을 띄운다
+  $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($server.ParentProcessId)"
+  if ($parent.Name -eq 'pwsh.exe' -and $parent.CommandLine -match 'launch\.ps1') {
+    Stop-Process -Id $parent.ProcessId -Force -ErrorAction SilentlyContinue
+  }
+  Stop-Process -Id $server.ProcessId -Force -ErrorAction SilentlyContinue
+  Wait-Process -Id $server.ProcessId -Timeout 5 -ErrorAction SilentlyContinue
+}
+Stop-OldServer
+
 # --auto-exit: 위키 화면을 모두 닫고 몇 분이 지나면 서버가 스스로 꺼진다
 $errors = Join-Path $env:TEMP 'yuchan-wiki-error.log'
 & node app/server.js --open --auto-exit 2> $errors

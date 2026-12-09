@@ -70,7 +70,7 @@ icon: 3️⃣
 
 ## 주의할 점
 
-- `server.js` 를 고치면 켜져 있는 서버를 다시 시작해야 반영된다. 예전 서버에서 설정을 저장하면 새로 추가한 설정 값이 지워진다.
+- `server.js` 를 고치면 켜져 있는 서버를 다시 시작해야 반영된다. `유찬위키 실행.bat` 을 다시 실행하면 `launch.ps1` 이 예전 서버를 끄고 새로 켠다. 예전 서버에서 설정을 저장하면 새로 추가한 설정 값이 지워진다.
 - 설정 항목을 추가할 때는 `app/server.js`(`SETTING_DEFAULTS`, `SETTING_RANGE`), `app/public/app.js`(`SKILL_SETTINGS`, `checkWiki`), `wiki/settings.json`, 최신화 스킬을 함께 고친다.
 - `.bat` 파일은 CRLF 와 ASCII 로만 쓴다. LF 로 저장하면 `cmd` 가 줄을 잘못 읽는다.
 - `launch.ps1` 은 UTF-8 BOM 으로 저장하고 PowerShell 7(`pwsh`)로 실행한다. Windows PowerShell 5.1 은 스크립트 실행이 막혀 있을 수 있다.
