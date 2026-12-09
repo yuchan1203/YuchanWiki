@@ -5,7 +5,6 @@
   "description": "유찬위키 로컬 앱",
   "scripts": {
     "start": "node app/server.js",
-    "convert": "node _migration/convert.js",
     "export": "node app/export.js"
   },
   "dependencies": {

@@ -88,7 +88,7 @@ const HANGUL = '가-힣ㄱ-ㅎㅏ-ㅣ';
    페이지 파일 해석
    ========================================================= */
 function parsePage(slug, raw) {
-  const meta = { title: slug, icon: '', notion: '', source: '' };
+  const meta = { title: slug, icon: '', source: '' };
   let body = raw.replace(/\r\n/g, '\n');
   const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
   if (fm) {
@@ -103,7 +103,7 @@ function parsePage(slug, raw) {
 
 function buildRaw(meta, body) {
   const lines = ['---', `title: ${meta.title}`, `icon: ${meta.icon || ''}`];
-  // 나머지 항목(notion, source, order …)은 원래 순서대로, 빈 값은 뺀다
+  // 나머지 항목(source, order …)은 원래 순서대로, 빈 값은 뺀다
   for (const [k, v] of Object.entries(meta)) if (k !== 'title' && k !== 'icon' && v) lines.push(`${k}: ${v}`);
   lines.push('---', '');
   return lines.join('\n') + body.replace(/^\n+/, '');
@@ -1176,7 +1176,7 @@ function showPage(slug, sid, samePageView) {
     if (p.meta.source && !(back && back.length)) { // 정리과제 연결이 있으면 옛 출처는 감춘다
       const src = document.createElement('div');
       src.className = 'page-source md';
-      src.innerHTML = (p.meta.source.includes('[[') ? '원본: ' : '옛 노션 출처: ') + md.renderInline(preprocess(p.meta.source));
+      src.innerHTML = (p.meta.source.includes('[[') ? '원본: ' : '출처: ') + md.renderInline(preprocess(p.meta.source));
       src.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
       wrap.appendChild(src);
     }
