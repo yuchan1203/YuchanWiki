@@ -1,7 +1,6 @@
 ---
 title: 라이팅과 URP
 icon: 3️⃣
-notion: 40d438ea171f814383dedb3a3eb94eff
 source: [[3D 정리과제]]
 ---
 # URP (Universal Render Pipeline)

@@ -1,7 +1,6 @@
 ---
 title: 데이터 독립성 (Data Independence)
 icon: 3️⃣
-notion: 407438ea171f81079b48cdc7c54b9421
 source: 1일차 (정처기 3과목)
 ---
 # 데이터 독립성 (Data Independence)

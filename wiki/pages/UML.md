@@ -1,7 +1,6 @@
 ---
 title: UML
 icon: 4️⃣
-notion: 407438ea171f8181ba49d89d2fa10dd1
 source: 9일차 (정처기 1과목)
 ---
 

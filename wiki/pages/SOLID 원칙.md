@@ -1,7 +1,6 @@
 ---
 title: SOLID 원칙
 icon: 3️⃣
-notion: 407438ea171f816687d0d99fbdb070ac
 source: 9일차 · 9일차 (정처기 1과목)
 ---
 

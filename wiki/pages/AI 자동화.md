@@ -1,7 +1,6 @@
 ---
 title: AI 자동화
 icon: 7️⃣
-notion: 407438ea171f8154852af2f3533a8322
 source: 9일차
 ---
 

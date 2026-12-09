@@ -1,7 +1,6 @@
 ---
 title: Git Hooks
 icon: 5️⃣
-notion: 407438ea171f8143a3baef8697cbf239
 source: 8일차
 ---
 

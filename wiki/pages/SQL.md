@@ -1,7 +1,6 @@
 ---
 title: SQL
 icon: 5️⃣
-notion: 407438ea171f811c98e5eb9e2719d8c6
 source: 3일차 (정처기 3과목)
 ---
 

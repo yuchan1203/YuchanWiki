@@ -1,7 +1,6 @@
 ---
 title: Git 구성 요소
 icon: 4️⃣
-notion: 407438ea171f816196a4d6c87ef004d1
 source: 6일차
 ---
 

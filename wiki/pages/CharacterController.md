@@ -1,7 +1,6 @@
 ---
 title: CharacterController
 icon: 3️⃣
-notion: 407438ea171f816cb7c2e097478186fe
 source: [[3D 정리과제]] · 1일차
 ---
 # CharacterController

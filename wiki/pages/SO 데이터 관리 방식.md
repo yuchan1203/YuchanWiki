@@ -1,7 +1,6 @@
 ---
 title: SO 데이터 관리 방식
 icon: 3️⃣
-notion: 407438ea171f81448bb8e9287a49dd65
 source: 14일차
 ---
 

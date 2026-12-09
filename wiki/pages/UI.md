@@ -1,7 +1,6 @@
 ---
 title: UI
 icon: 3️⃣
-notion: 407438ea171f81d4a7eeec143454e56c
 source: [[3D 정리과제]] · 13일차
 ---
 # 인게임 / 아웃게임

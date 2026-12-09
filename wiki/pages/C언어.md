@@ -1,7 +1,6 @@
 ---
 title: C언어
 icon: 1️⃣
-notion: 407438ea171f812e8d66da2d09c9801f
 source: 2일차 · 7일차 (정처기 4과목)
 ---
 

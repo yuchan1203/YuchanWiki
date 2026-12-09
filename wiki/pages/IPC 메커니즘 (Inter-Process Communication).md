@@ -1,7 +1,6 @@
 ---
 title: IPC 메커니즘 (Inter-Process Communication)
 icon: 5️⃣
-notion: 407438ea171f81f9964feaf163e1bbeb
 source: 4일차 · 16일차
 ---
 

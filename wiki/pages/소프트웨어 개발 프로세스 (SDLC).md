@@ -1,7 +1,6 @@
 ---
 title: 소프트웨어 개발 프로세스 (SDLC)
 icon: 1️⃣
-notion: 407438ea171f813f89b1fddf864a0195
 source: 3일차 (정처기 5과목)
 ---
 # 폭포수 모형 (Waterfall)

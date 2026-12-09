@@ -1,7 +1,6 @@
 ---
 title: 애니메이터 (Mecanim)
 icon: 5️⃣
-notion: 3665fca95f25435e920b03a36df6799b
 source: 10일차 · [[2D 정리과제]] · [[3D 정리과제]]
 ---
 
