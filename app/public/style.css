@@ -28,6 +28,8 @@
   --mark: light-dark(#fff0a8, #6b5b12);
   --link-auto: light-dark(#1f6f5c, #6fd2b6);
   --shadow: 0 6px 24px light-dark(rgba(15, 15, 15, 0.12), rgba(0, 0, 0, 0.5));
+  --good: light-dark(#2f8f5b, #6fcf97);
+  --bad: light-dark(#c0392b, #ff8a80);
   color-scheme: light dark;
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -299,6 +301,23 @@ a.autolink:hover { color: var(--link-auto); text-decoration-style: solid; }
 .home-group h3 { margin: 0 0 6px; font-size: 15px; }
 .home-group a { display: block; color: var(--text); padding: 1px 0; }
 .home-group a:hover { color: var(--accent); }
+
+/* ---------- 통계: 그래프 색은 설정 화면의 선택 버튼과 같은 --accent 하나만 쓴다 ---------- */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(260px, 40%), 1fr)); gap: 12px; }
+.stat-card { background: var(--sec-body-bg); border-radius: 8px; padding: 12px 16px; }
+.sc-label { color: var(--text-dim); font-size: 13px; }
+.sc-now { display: flex; align-items: baseline; gap: 8px; }
+.sc-now b { font-size: 30px; font-variant-numeric: tabular-nums; }
+.delta { font-size: 13px; color: var(--text-dim); }
+.delta.good { color: var(--good); }
+.delta.bad { color: var(--bad); }
+.sc-readout { margin-left: auto; font-size: 12.5px; color: var(--text-dim); }
+.stat-card svg { display: block; width: 100%; }
+.stat-card polygon { fill: var(--accent); opacity: 0.1; }
+.stat-card polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.stat-card circle { fill: var(--accent); }
+.stat-card .sc-hover { stroke: var(--sec-body-bg); stroke-width: 2; }
+.stat-card .sc-hover[hidden] { display: none; } /* SVG 에는 hidden 속성만으로는 숨겨지지 않는다 */
 
 /* ---------- 검색 ---------- */
 .search-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }

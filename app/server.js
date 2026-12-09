@@ -12,6 +12,7 @@ const IMAGES = path.join(WIKI, 'images');
 const TOC = path.join(WIKI, 'toc.json');
 const LINKS = path.join(WIKI, 'links.json');
 const SETTINGS = path.join(WIKI, 'settings.json'); // 최신화 스킬이 읽는 설정값
+const STATS = path.join(WIKI, 'stats.md'); // 날짜별 수치 기록 (app/stats.js 가 쓴다)
 const PUBLIC = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT) || 4567;
 
@@ -91,7 +92,8 @@ function readDir(dir) {
 function loadAll() {
   const toc = readJson(TOC, []);
   const links = readJson(LINKS, { aliases: {}, exclude: [] });
-  return { toc, links, pages: readDir(PAGES), tasks: readDir(TASKS) };
+  const stats = fs.existsSync(STATS) ? fs.readFileSync(STATS, 'utf8') : '';
+  return { toc, links, pages: readDir(PAGES), tasks: readDir(TASKS), stats };
 }
 
 // ---------- 변경 알림 (외부에서 파일을 고치면 앱이 다시 불러오도록) ----------

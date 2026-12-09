@@ -194,6 +194,7 @@ async function loadData() {
   for (const [slug, raw] of Object.entries(data.pages)) { S.pages[slug] = parsePage(slug, raw); S.lines[slug] = (raw.match(/\n/g) || []).length; }
   S.tasks = {};
   for (const [name, raw] of Object.entries(data.tasks || {})) S.tasks[name] = parseTask(name, raw);
+  S.stats = data.stats; // 예전 서버는 이 값을 보내지 않는다 (undefined)
   rebuildIndexes();
 }
 
@@ -811,6 +812,7 @@ async function route() {
   else if (parts[0] === 'edit' && parts[1]) showEditor(parts[1]);
   else if (parts[0] === 'search') showSearch(q.get('q') || '', q.get('cat') || '', q.get('t') === '1');
   else if (parts[0] === 'todo') showTodo(q.get('cat') || '');
+  else if (parts[0] === 'stats') showStats();
   else if (parts[0] === 'settings') showSettings();
   else showHome();
   markActive();
@@ -910,10 +912,10 @@ function showHome() {
   const nLinks = countAutolinks();
   let html = `<div class="page-wrap"><div class="page-head"><span class="page-icon">📘</span><h1>유찬위키</h1></div>
     <div class="home-stats">
-      <div class="stat"><b>${S.order.length}</b><span>페이지</span></div>
-      <div class="stat"><b>${nSec}</b><span>섹션</span></div>
-      <a class="stat" href="#/todo" style="color:inherit;text-decoration:none"><b>${todos.length}</b><span>미작성 항목</span></a>
-      <div class="stat" title="본문에서 초록 밑줄로 다른 설명에 연결된 단어의 수 (같은 용어는 페이지마다 처음 한 번만 연결된다)"><b>${nLinks}</b><span>연결된 단어</span></div>
+      <div class="stat" data-stat="pages"><b>${S.order.length}</b><span>페이지</span></div>
+      <div class="stat" data-stat="sections"><b>${nSec}</b><span>섹션</span></div>
+      <a class="stat" data-stat="todos" href="#/todo" style="color:inherit;text-decoration:none"><b>${todos.length}</b><span>미작성 항목</span></a>
+      <div class="stat" data-stat="links" title="본문에서 초록 밑줄로 다른 설명에 연결된 단어의 수 (같은 용어는 페이지마다 처음 한 번만 연결된다)"><b>${nLinks}</b><span>연결된 단어</span></div>
     </div>`;
   for (const c of S.toc) {
     html += `<div class="home-cat"><h2>${esc(c.category)}</h2><div class="home-groups">`;
@@ -928,6 +930,84 @@ function showHome() {
     html += '</div></div>';
   }
   main.innerHTML = html + '</div>';
+}
+
+/* =========================================================
+   통계: wiki/stats.md 의 날짜별 기록을 카드 네 장으로 보여 준다
+   ========================================================= */
+// good: 늘면 좋은 값은 1, 줄면 좋은 값은 -1 (표의 열 순서와 같다)
+const STAT_CARDS = [{ label: '페이지', good: 1 }, { label: '섹션', good: 1 }, { label: '미작성 항목', good: -1 }, { label: '연결된 단어', good: 1 }];
+
+function parseStats(text) {
+  const re = /^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|/gm;
+  return [...String(text).matchAll(re)].map((m) => ({ date: m[1], values: m.slice(2).map(Number) })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const shortDate = (d) => d.slice(5).replace('-', '/');
+
+// 추이선 좌표. 값이 모두 같으면 가운데에, 기록이 하나뿐이면 점 하나만 찍는다
+function sparkPoints(values) {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  return values.map((v, i) => ({
+    x: values.length === 1 ? 140 : 8 + (i * 264) / (values.length - 1),
+    y: hi === lo ? 35 : 58 - ((v - lo) / (hi - lo)) * 46,
+  }));
+}
+
+function statCard(rows, col) {
+  const { label, good } = STAT_CARDS[col];
+  const values = rows.map((r) => r.values[col]);
+  const pts = sparkPoints(values);
+  const line = pts.map((p) => p.x + ',' + p.y).join(' ');
+  const last = pts[pts.length - 1];
+  const diff = values.length > 1 ? values[values.length - 1] - values[values.length - 2] : null;
+  const delta = diff === null ? '' : diff === 0 ? '<span class="delta">변화 없음</span>'
+    : `<span class="delta ${diff * good > 0 ? 'good' : 'bad'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</span>`;
+  // 기록이 많아지면 중간 점은 빼고 선만 보여 준다
+  const dots = pts.length <= 31 ? pts.slice(0, -1).map((p) => `<circle cx="${p.x}" cy="${p.y}" r="2.5"/>`).join('') : '';
+  const aria = rows.map((r, i) => `${shortDate(r.date)} ${values[i]}`).join(', ');
+  return `<div class="stat-card" data-col="${col}">
+    <div class="sc-label">${label}</div>
+    <div class="sc-now"><b>${values[values.length - 1]}</b>${delta}<span class="sc-readout"></span></div>
+    <svg viewBox="0 0 280 66" role="img" aria-label="${label} 추이: ${aria}">
+      ${pts.length > 1 ? `<polygon points="8,64 ${line} 272,64"/><polyline points="${line}"/>` : ''}
+      ${dots}<circle cx="${last.x}" cy="${last.y}" r="4"/><circle class="sc-hover" r="5" hidden/>
+    </svg></div>`;
+}
+
+function showStats() {
+  const main = $('#main');
+  const rows = parseStats(S.stats || '');
+  let body;
+  if (S.stats === undefined) body = '<p class="set-hint">통계를 불러오지 못했어요. 위키 서버를 껐다가 다시 켜 보세요(서버가 새 버전이어야 합니다).</p>';
+  else if (!rows.length) body = '<p class="set-hint">아직 기록이 없어요. 「유찬위키 최신화」를 하면 여기에 쌓여요.</p>';
+  else {
+    const prev = rows.length > 1 ? ` · 증감은 직전 기록(${shortDate(rows[rows.length - 2].date)})과 비교` : '';
+    body = `<div class="stats-grid">${STAT_CARDS.map((_, i) => statCard(rows, i)).join('')}</div>
+      <p class="set-hint">마지막 기록 ${rows[rows.length - 1].date}${prev} · 「유찬위키 최신화」를 할 때마다 쌓여요. 그래프에 마우스를 올리면 그날 값이 보여요.</p>`;
+  }
+  main.innerHTML = `<div class="page-wrap"><div class="page-head"><span class="page-icon">📊</span><h1>통계</h1></div>${body}</div>`;
+
+  // 그래프 위에서 가장 가까운 날짜의 값을 보여 준다
+  main.querySelectorAll('.stat-card').forEach((card) => {
+    const values = rows.map((r) => r.values[+card.dataset.col]);
+    const pts = sparkPoints(values);
+    const svg = card.querySelector('svg');
+    const mark = card.querySelector('.sc-hover');
+    const readout = card.querySelector('.sc-readout');
+    svg.addEventListener('pointermove', (e) => {
+      const box = svg.getBoundingClientRect();
+      const x = ((e.clientX - box.left) / box.width) * 280;
+      let i = 0;
+      pts.forEach((p, k) => { if (Math.abs(p.x - x) < Math.abs(pts[i].x - x)) i = k; });
+      mark.setAttribute('cx', pts[i].x);
+      mark.setAttribute('cy', pts[i].y);
+      mark.removeAttribute('hidden');
+      readout.textContent = `${shortDate(rows[i].date)} · ${values[i]}`;
+    });
+    svg.addEventListener('pointerleave', () => { mark.setAttribute('hidden', ''); readout.textContent = ''; });
+  });
 }
 
 /* =========================================================

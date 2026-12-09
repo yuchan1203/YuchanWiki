@@ -28,6 +28,7 @@ const data = {
   links: readJson(path.join(WIKI, 'links.json'), { aliases: {}, exclude: [] }),
   pages,
   tasks,
+  stats: fs.existsSync(path.join(WIKI, 'stats.md')) ? fs.readFileSync(path.join(WIKI, 'stats.md'), 'utf8') : '', // 통계 화면
   builtAt: new Date().toISOString(),
 };
 fs.writeFileSync(path.join(OUT, 'wiki.json'), JSON.stringify(data), 'utf8');

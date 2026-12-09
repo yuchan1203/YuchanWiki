@@ -22,10 +22,12 @@ wiki/
   images/         이미지
   links.json      자동 링크 별칭(aliases)과 제외(exclude)
   settings.json   최신화 규칙 값 (앱의 설정 화면에서 바꾼다)
+  stats.md        날짜별 페이지·섹션·미작성·연결된 단어 수 (앱의 통계 화면)
 app/
   server.js       로컬 서버 (127.0.0.1:4567, 파일 읽기와 저장)
   public/         화면 (app.js, style.css, index.html)
   export.js       읽기 전용 사이트를 site/ 로 내보낸다
+  stats.js        수치를 세어 wiki/stats.md 에 기록한다 (최신화 마지막에 실행)
   launch.ps1      「유찬위키 실행.bat」이 부르는 실행 스크립트
 ```
 
@@ -63,6 +65,7 @@ icon: 3️⃣
 - 사용자는 `유찬위키 실행.bat` 으로 켠다. 창 없이 서버가 켜지고, 위키 화면을 모두 닫고 5분이 지나면 꺼진다.
 - 화면 확인은 `.claude/launch.json` 의 `yuchan-wiki` 미리보기를 쓴다. 4567 포트는 사용자의 서버가 쓰고 있을 수 있어 다른 포트로 열린다.
 - 문법 확인: `node --check app/server.js`, `node --check app/public/app.js`
+- 수치 확인(기록하지 않음): `node app/stats.js --print`
 - 정적 사이트 확인: `node app/export.js`
 
 ## 주의할 점
@@ -71,5 +74,6 @@ icon: 3️⃣
 - 설정 항목을 추가할 때는 `app/server.js`(`SETTING_DEFAULTS`, `SETTING_RANGE`), `app/public/app.js`(`SKILL_SETTINGS`, `checkWiki`), `wiki/settings.json`, 최신화 스킬을 함께 고친다.
 - `.bat` 파일은 CRLF 와 ASCII 로만 쓴다. LF 로 저장하면 `cmd` 가 줄을 잘못 읽는다.
 - `launch.ps1` 은 UTF-8 BOM 으로 저장하고 PowerShell 7(`pwsh`)로 실행한다. Windows PowerShell 5.1 은 스크립트 실행이 막혀 있을 수 있다.
+- `stats.js` 는 앱 화면 코드를 `jsdom` 에서 돌려 홈 화면의 `data-stat` 숫자를 읽는다. 홈의 숫자 칸을 바꾸면 `stats.js` 도 확인한다.
 - 색은 `style.css` 의 `light-dark(라이트, 다크)` 한 곳에서만 정한다. 새 색도 같은 방식으로 추가한다.
 - 화면에서 쓰는 라이브러리는 `node_modules` 에서 읽는다. 패키지를 추가하면 `launch.ps1` 이 다음 실행 때 설치한다.
