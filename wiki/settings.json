@@ -1,7 +1,7 @@
 {
   "_설명": "유찬위키 최신화 스킬이 읽는 설정값입니다. 앱의 설정 화면에서 바꿀 수 있습니다.",
-  "maxPagesPerGroup": 7,
-  "maxGroupsPerCategory": 9,
+  "maxPagesPerGroup": 6,
+  "maxGroupsPerCategory": 6,
   "maxLinesPerPage": 100,
   "maxNameWords": 2,
   "allowMiddleDot": false,
