@@ -1,6 +1,6 @@
 ---
 title: 프론트매터 (Frontmatter)
-icon: 6️⃣
+icon: 2️⃣
 ---
 # 프론트매터 (Frontmatter)
 

@@ -1,6 +1,6 @@
 ---
 title: UI·UX 설계
-icon: 3️⃣
+icon: 4️⃣
 source: 4일차 (정처기 1과목)
 ---
 # UI 설계 원칙
