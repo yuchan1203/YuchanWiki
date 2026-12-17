@@ -1,6 +1,6 @@
 ---
 title: UI와 UX 개념
-icon: 5️⃣
+icon: 6️⃣
 ---
 # UI (User Interface)
 

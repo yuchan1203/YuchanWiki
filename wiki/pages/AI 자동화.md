@@ -1,6 +1,6 @@
 ---
 title: AI 자동화
-icon: 4️⃣
+icon: 5️⃣
 source: 9일차
 ---
 
