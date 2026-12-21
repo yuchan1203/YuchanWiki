@@ -1,6 +1,6 @@
 ---
 title: DTO
-icon: 6️⃣
+icon: 5️⃣
 ---
 # DTO (Data Transfer Object)
 

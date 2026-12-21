@@ -1,6 +1,6 @@
 ---
 title: TCP와 UDP
-icon: 5️⃣
+icon: 4️⃣
 ---
 # TCP (Transmission Control Protocol)
 

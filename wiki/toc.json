@@ -204,9 +204,22 @@
           "네트워크 기초",
           "OSI 7계층",
           "URL 구조",
-          "HTTP 프로토콜",
           "TCP와 UDP",
           "DTO"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "웹 통신",
+    "groups": [
+      {
+        "name": "HTTP",
+        "pages": [
+          "HTTP 프로토콜",
+          "HTTP 요청",
+          "HTTP 메서드",
+          "HTTP 기타"
         ]
       }
     ]
