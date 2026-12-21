@@ -452,6 +452,56 @@ body.editing #sidebar { display: none; }
 
 /* 읽기 전용 사이트 */
 .readonly #edit-btn, .readonly .add-page { display: none; }
+.readonly .md img { cursor: zoom-in; }
+
+/* 이미지 전체화면 보기 (읽기 전용 사이트 전용) */
+.img-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 48px 72px;
+  background: radial-gradient(circle at 25% 15%, rgba(20, 75, 78, 0.92), rgba(8, 22, 24, 0.96) 55%, rgba(10, 14, 14, 0.98) 100%);
+  backdrop-filter: blur(18px);
+}
+.img-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
+}
+.img-viewer-back {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.img-viewer-back:hover { background: rgba(255, 255, 255, 0.14); }
+.img-viewer-cap {
+  position: fixed;
+  left: 28px;
+  right: 28px;
+  bottom: 22px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 14px;
+  font-style: italic;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
 
 /* 표 편집기 */
 .modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; z-index: 50; }

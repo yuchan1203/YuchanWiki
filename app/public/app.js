@@ -2288,6 +2288,51 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 1600);
 }
 
+function bindImageViewer() {
+  document.addEventListener('click', (e) => {
+    const img = e.target.closest('.md img');
+    if (!img) return;
+    e.preventDefault();
+    openImageViewer(img);
+  });
+}
+
+function openImageViewer(img) {
+  const prev = $('.img-viewer');
+  if (prev) prev.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'img-viewer';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'img-viewer-back';
+  back.setAttribute('aria-label', '닫기');
+  back.textContent = '←';
+  const viewImg = document.createElement('img');
+  viewImg.src = img.currentSrc || img.src;
+  viewImg.alt = img.alt || '';
+  wrap.append(back, viewImg);
+  if (img.alt) {
+    const cap = document.createElement('div');
+    cap.className = 'img-viewer-cap';
+    cap.textContent = img.alt;
+    wrap.append(cap);
+  }
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    wrap.remove();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+  };
+  back.addEventListener('click', close);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.append(wrap);
+  back.focus();
+}
+
 function bindGlobal() {
   const input = $('#search-input');
   let timer;
@@ -2323,7 +2368,10 @@ function bindGlobal() {
   window.addEventListener('hashchange', route);
 
   // 파일이 밖에서 바뀌면 다시 불러온다 (로컬 앱에서만)
-  if (STATIC) return;
+  if (STATIC) {
+    bindImageViewer();
+    return;
+  }
   const ev = new EventSource('/api/events');
   ev.onmessage = async () => {
     if (S.editing || S.blk) { toast('파일이 밖에서 바뀌었어요. 편집을 마친 뒤 새로고침하세요.'); return; }
