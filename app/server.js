@@ -228,6 +228,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/vendor/highlight.min.js') {
       return serveFile(res, path.join(ROOT, 'node_modules', '@highlightjs', 'cdn-assets'), 'highlight.min.js');
     }
+    if (p === '/vendor/highlight-http.min.js') {
+      return serveFile(res, path.join(ROOT, 'node_modules', '@highlightjs', 'cdn-assets', 'languages'), 'http.min.js');
+    }
     if (p === '/' || p === '/index.html') return serveFile(res, PUBLIC, 'index.html');
     return serveFile(res, PUBLIC, p.slice(1));
   } catch (e) {

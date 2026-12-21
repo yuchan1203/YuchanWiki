@@ -45,6 +45,7 @@ if (!html.includes('WIKI_STATIC')) throw new Error('index.html 에서 스크립�
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 fs.copyFileSync(path.join(ROOT, 'node_modules', 'markdown-it', 'dist', 'markdown-it.min.js'), path.join(OUT, 'vendor', 'markdown-it.min.js'));
 fs.copyFileSync(path.join(ROOT, 'node_modules', '@highlightjs', 'cdn-assets', 'highlight.min.js'), path.join(OUT, 'vendor', 'highlight.min.js'));
+fs.copyFileSync(path.join(ROOT, 'node_modules', '@highlightjs', 'cdn-assets', 'languages', 'http.min.js'), path.join(OUT, 'vendor', 'highlight-http.min.js'));
 fs.cpSync(path.join(WIKI, 'images'), path.join(OUT, 'images'), { recursive: true });
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
