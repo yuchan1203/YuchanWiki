@@ -29,6 +29,7 @@ const CODE_LANGS = [
   { label: 'JSON', token: 'json', alias: ['json'] },
   { label: 'YAML', token: 'yaml', alias: ['yaml', 'yml'] },
   { label: 'HTML', token: 'html', alias: ['html', 'htm'] },
+  { label: 'HTTP', token: 'http', alias: ['http', 'https'] },
   { label: 'XML', token: 'xml', alias: ['xml'] },
   { label: 'CSS', token: 'css', alias: ['css'] },
   { label: 'SQL', token: 'sql', alias: ['sql'] },
@@ -36,6 +37,17 @@ const CODE_LANGS = [
   { label: 'Markdown', token: 'md', alias: ['md', 'markdown'] },
 ];
 const codeLangIndex = (tok) => CODE_LANGS.findIndex((l) => l.alias.includes(String(tok || '').toLowerCase()));
+
+// 코드 블록 드롭다운에서 숨길 언어 (로컬호스트 전용, 이 브라우저에만 저장한다)
+function getHiddenCodeLangs() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('hiddenCodeLangs') || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function setHiddenCodeLangs(arr) {
+  try { localStorage.setItem('hiddenCodeLangs', JSON.stringify(arr)); } catch { /* 무시 */ }
+}
 
 const S = {
   toc: [],
@@ -611,7 +623,12 @@ function decorateCode(root, editable) {
       const sel = document.createElement('select');
       sel.className = 'code-lang';
       sel.title = '코드 언어 선택';
-      CODE_LANGS.forEach((l) => sel.add(new Option(l.label, l.token)));
+      const hidden = getHiddenCodeLangs();
+      CODE_LANGS.forEach((l) => {
+        if (!l.token || !hidden.includes(l.token) || (i >= 0 && CODE_LANGS[i].token === l.token)) {
+          sel.add(new Option(l.label, l.token));
+        }
+      });
       if (i < 0) sel.add(new Option(tok, tok)); // 목록에 없는 언어는 그대로 보여 준다
       sel.value = i < 0 ? tok : CODE_LANGS[i].token;
       head.appendChild(sel);
@@ -1079,7 +1096,11 @@ async function showSettings() {
         <div class="seg" id="width-seg" role="radiogroup" aria-label="가로 너비">${WIDTHS.map((w) => `<button type="button" role="radio" data-v="${w.v}" title="${esc(w.desc)}">${w.label}</button>`).join('')}</div></div>
       <p class="set-hint" id="width-hint"></p>
     </section>
-    ${STATIC ? '' : '<section class="set-sec" id="skill-sec"><h2>최신화 규칙</h2><p class="set-hint">불러오는 중…</p></section>'}</div>`;
+    ${STATIC ? '' : `<section class="set-sec" id="code-lang-sec"><h2>코드 언어 드롭다운</h2>
+      <p class="set-hint">로컬호스트 에디터의 코드 블록 언어 드롭다운에 보일 언어를 고릅니다. 체크를 해제한 언어는 드롭다운에서 숨겨집니다(이미 적용된 코드 블록은 유지). 이 브라우저에만 저장됩니다.</p>
+      <div class="lang-chips" id="lang-chips"></div>
+    </section>
+    <section class="set-sec" id="skill-sec"><h2>최신화 규칙</h2><p class="set-hint">불러오는 중…</p></section>`}</div>`;
   const themeSeg = $('#theme-seg');
   const drawTheme = () => {
     const cur = getTheme();
@@ -1096,6 +1117,21 @@ async function showSettings() {
   seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { applyWidth(b.dataset.v); drawWidth(); } });
   drawWidth();
   if (STATIC) return;
+
+  const langChips = $('#lang-chips');
+  if (langChips) {
+    const hidden = new Set(getHiddenCodeLangs());
+    langChips.innerHTML = CODE_LANGS.filter((l) => l.token).map((l) =>
+      `<label class="lang-chip"><input type="checkbox" value="${esc(l.token)}"${hidden.has(l.token) ? '' : ' checked'}><span>${esc(l.label)}</span></label>`
+    ).join('');
+    langChips.addEventListener('change', (e) => {
+      const cb = e.target;
+      if (cb.type !== 'checkbox') return;
+      if (cb.checked) hidden.delete(cb.value);
+      else hidden.add(cb.value);
+      setHiddenCodeLangs([...hidden]);
+    });
+  }
 
   const sec = $('#skill-sec');
   let data;

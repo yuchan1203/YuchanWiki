@@ -598,3 +598,18 @@ button.chip:hover { filter: brightness(0.95); }
 .chk.bad { background: var(--todo-bg); }
 .chk.bad b { color: var(--todo-text); }
 .chk-list { margin-top: 4px; font-size: 13px; line-height: 1.7; }
+.lang-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lang-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 13.5px;
+  cursor: pointer;
+  user-select: none;
+}
+.lang-chip:hover { background: var(--bg-hover); }
+.lang-chip input { margin: 0; accent-color: var(--accent); cursor: pointer; }
