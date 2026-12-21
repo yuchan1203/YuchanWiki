@@ -924,11 +924,25 @@ function countAutolinks() {
   return n;
 }
 
+// 홈 화면 대분류 접힘 상태 (이 브라우저에만 저장한다, 기본값: 모두 펼침)
+function getCollapsedCats() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('collapsedHomeCats') || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function setCollapsedCats(arr) {
+  try { localStorage.setItem('collapsedHomeCats', JSON.stringify(arr)); } catch { /* 무시 */ }
+}
+
 function showHome() {
   const main = $('#main');
   const nSec = S.sectionIndex.filter((s) => s.sec.title).length;
   const todos = collectTodos();
   const nLinks = countAutolinks();
+  const collapsed = new Set(getCollapsedCats());
+  const todoBySlug = new Map();
+  for (const t of todos) todoBySlug.set(t.slug, (todoBySlug.get(t.slug) || 0) + 1);
   let html = `<div class="page-wrap"><div class="page-head"><span class="page-icon">📘</span><h1>유찬위키</h1></div>
     <div class="home-stats">
       <div class="stat" data-stat="pages"><b>${S.order.length}</b><span>페이지</span></div>
@@ -937,7 +951,32 @@ function showHome() {
       <div class="stat" data-stat="links" title="본문에서 초록 밑줄로 다른 설명에 연결된 단어의 수 (같은 용어는 페이지마다 처음 한 번만 연결된다)"><b>${nLinks}</b><span>연결된 단어</span></div>
     </div>`;
   for (const c of S.toc) {
-    html += `<div class="home-cat"><h2>${esc(c.category)}</h2><div class="home-groups">`;
+    let catPages = 0;
+    let catSecs = 0;
+    let catTodos = 0;
+    for (const g of c.groups) {
+      for (const slug of g.pages) {
+        const p = S.pages[slug];
+        if (!p) continue;
+        catPages++;
+        catSecs += p.sections.filter((s) => s.title).length;
+        catTodos += todoBySlug.get(slug) || 0;
+      }
+    }
+    const isCollapsed = collapsed.has(c.category);
+    html += `<div class="home-cat${isCollapsed ? ' collapsed' : ''}" data-cat="${esc(c.category)}">
+      <div class="home-cat-head">
+        <h2>${esc(c.category)}</h2>
+        <div class="home-cat-stats">
+          <span>페이지 <b>${catPages}</b></span>
+          <span>섹션 <b>${catSecs}</b></span>
+          <span>미작성 항목 <b>${catTodos}</b></span>
+        </div>
+        <button type="button" class="home-cat-toggle" aria-expanded="${String(!isCollapsed)}" aria-label="${esc(c.category)} ${isCollapsed ? '펼치기' : '접기'}" title="${isCollapsed ? '펼치기' : '접기'}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+      <div class="home-groups">`;
     for (const g of c.groups) {
       html += `<div class="home-group"><h3>${esc(g.name)}</h3>`;
       for (const slug of g.pages) {
@@ -949,6 +988,19 @@ function showHome() {
     html += '</div></div>';
   }
   main.innerHTML = html + '</div>';
+  main.querySelectorAll('.home-cat-toggle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const catEl = btn.closest('.home-cat');
+      const name = catEl.dataset.cat;
+      const nowCollapsed = catEl.classList.toggle('collapsed');
+      btn.setAttribute('aria-expanded', String(!nowCollapsed));
+      btn.setAttribute('aria-label', `${name} ${nowCollapsed ? '펼치기' : '접기'}`);
+      btn.title = nowCollapsed ? '펼치기' : '접기';
+      if (nowCollapsed) collapsed.add(name);
+      else collapsed.delete(name);
+      setCollapsedCats([...collapsed]);
+    });
+  });
 }
 
 /* =========================================================
