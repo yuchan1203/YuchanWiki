@@ -98,7 +98,7 @@ icon: 4️⃣
 | `Cookie` | 서버가 발급한 상태 유지용 쿠키 | `Cookie: session_id=abc123` |
 
 ### GET 예시
-```
+```http
 GET /users/42 HTTP/1.1
 Host: api.example.com
 Accept: application/json
@@ -106,7 +106,7 @@ Authorization: Bearer eyJhbGciOi...
 ```
 
 ### POST 예시
-```
+```http
 POST /posts HTTP/1.1
 Host: api.example.com
 Content-Type: application/json
@@ -161,7 +161,7 @@ Content-Length: 39
 
 ### 예시
 - 경로 파라미터로 대상을 식별하고, `?`뒤에 붙는 쿼리 스트링으로 필터링/정렬/페이지네이션 조건을 전달한다.
-```
+```http
 GET /api/books?category=network&page=2&sort=recent HTTP/1.1
 Host: library.example.com
 Accept: application/json
